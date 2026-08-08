@@ -1,0 +1,261 @@
+# =============================================================================
+# BOOK DE METRICAS OFICIAL - EMANA PAY
+# Fonte única de verdade das regras de negócio. Versionado em Git.
+# Este arquivo é o contrato entre Negócio, Analytics Engineering e o BI.
+# Um mesmo YAML alimenta a API do painel, os modelos dbt (metrics) e o
+# published data source do Tableau. Mudar a regra significa abrir Pull Request.
+# =============================================================================
+versao: "2.4.0"
+vigencia: "2026-07-01"
+aprovacao: "Comitê de Dados Emana Pay - ata 2026-06-24"
+
+dimensoes:
+  regiao:        {tabela: dim_consultora, coluna: regiao,             rotulo: "Região"}
+  uf:            {tabela: dim_consultora, coluna: uf,                 rotulo: "UF"}
+  nivel_plano:   {tabela: dim_consultora, coluna: nivel_plano,        rotulo: "Nível no plano de crescimento"}
+  marca:         {tabela: dim_consultora, coluna: marca_principal,    rotulo: "Marca"}
+  faixa_risco:   {tabela: dim_consultora, coluna: faixa_risco,        rotulo: "Faixa de risco"}
+  canal:         {tabela: dim_consultora, coluna: canal_aquisicao,    rotulo: "Canal de aquisição"}
+  publico_prioritario: {tabela: dim_consultora, coluna: publico_prioritario, rotulo: "Recorte de inclusão"}
+  ano_mes:       {tabela: dim_tempo,      coluna: ano_mes,            rotulo: "Mês"}
+  trimestre:     {tabela: dim_tempo,      coluna: trimestre,          rotulo: "Trimestre"}
+  produto:       {tabela: dim_produto,    coluna: nome_produto,       rotulo: "Produto de crédito"}
+
+metricas:
+
+  credito_originado:
+    dominio: "Crédito"
+    rotulo: "Crédito originado"
+    definicao: >
+      Soma do valor contratado em operações APROVADAS no mês de originação.
+      Não inclui propostas negadas nem canceladas em até 5 dias (janela de arrependimento).
+    formato: moeda
+    fato: fato_originacao
+    expressao: "SUM(CASE WHEN f.aprovado THEN f.valor_originado ELSE 0 END)"
+    grao: "1 linha por contrato"
+    dono: "Head de Crédito"
+    fonte: "core_credito.contratos (Databricks, camada gold)"
+    atualizacao: "D-1, 06h30 BRT"
+    armadilha: "Não somar com fato_negocio_mes: granularidades diferentes, gera fan-out."
+
+  taxa_aprovacao:
+    dominio: "Crédito"
+    rotulo: "Taxa de aprovação"
+    definicao: "Contratos aprovados dividido pelo total de propostas submetidas no período."
+    formato: percentual
+    fato: fato_originacao
+    expressao: "SUM(CASE WHEN f.aprovado THEN 1 ELSE 0 END) * 1.0 / NULLIF(COUNT(*),0)"
+    grao: "1 linha por proposta"
+    dono: "Head de Crédito"
+    fonte: "core_credito.propostas"
+    atualizacao: "D-1, 06h30 BRT"
+    armadilha: "Denominador é PROPOSTA, não consultora. Uma consultora pode ter várias."
+
+  ticket_medio_originacao:
+    dominio: "Crédito"
+    rotulo: "Ticket médio da originação"
+    definicao: "Crédito originado dividido pelo numero de contratos aprovados."
+    formato: moeda
+    fato: fato_originacao
+    expressao: "SUM(CASE WHEN f.aprovado THEN f.valor_originado ELSE 0 END) / NULLIF(SUM(CASE WHEN f.aprovado THEN 1 ELSE 0 END),0)"
+    grao: "1 linha por contrato"
+    dono: "Head de Crédito"
+    fonte: "core_credito.contratos"
+    atualizacao: "D-1, 06h30 BRT"
+
+  npl90:
+    dominio: "Risco"
+    rotulo: "NPL 90+"
+    definicao: >
+      Saldo em atraso acima de 90 dias sobre o saldo total da carteira, medido na
+      data de referência. Padrão Bacen. O numerador é saldo devedor, não valor originado.
+    formato: percentual
+    fato: fato_performance_safra
+    expressao: "SUM(f.saldo_atraso_90) / NULLIF(SUM(f.saldo_carteira),0)"
+    grao: "1 linha por safra × MOB × produto × faixa × canal"
+    dono: "Risco de Crédito"
+    fonte: "core_credito.posicao_carteira_mensal"
+    atualizacao: "M+1, 5º dia útil"
+    armadilha: >
+      Ler o NPL da carteira total mascara safra ruim: carteira nova dilui o indicador.
+      A leitura correta é por safra × MOB (visão vintage).
+
+  npl30:
+    dominio: "Risco"
+    rotulo: "NPL 30+"
+    definicao: "Saldo em atraso acima de 30 dias sobre o saldo total. Indicador antecedente do NPL 90+."
+    formato: percentual
+    fato: fato_performance_safra
+    expressao: "SUM(f.saldo_atraso_30) / NULLIF(SUM(f.saldo_carteira),0)"
+    grao: "1 linha por safra × MOB × produto × faixa × canal"
+    dono: "Risco de Crédito"
+    fonte: "core_credito.posicao_carteira_mensal"
+    atualizacao: "M+1, 5º dia útil"
+
+  saldo_carteira:
+    dominio: "Risco"
+    rotulo: "Saldo da carteira"
+    definicao: "Saldo devedor em aberto na data de referência."
+    formato: moeda
+    fato: fato_performance_safra
+    expressao: "SUM(f.saldo_carteira)"
+    grao: "1 linha por safra × MOB × produto × faixa × canal"
+    dono: "Risco de Crédito"
+    fonte: "core_credito.posicao_carteira_mensal"
+    atualizacao: "M+1, 5º dia útil"
+
+  perda_esperada:
+    dominio: "Risco"
+    rotulo: "Perda esperada"
+    definicao: "Saldo em atraso 90+ multiplicado pela LGD de 68% (curva histórica de recuperação)."
+    formato: moeda
+    fato: fato_performance_safra
+    expressao: "SUM(f.saldo_atraso_90) * 0.68"
+    grao: "1 linha por safra × MOB × produto × faixa × canal"
+    dono: "Risco de Crédito"
+    fonte: "core_credito.posicao_carteira_mensal + parametro LGD"
+    atualizacao: "M+1, 5º dia útil"
+    armadilha: "LGD é parâmetro versionado. Alterar exige nova versão do Book."
+
+  gmv_core:
+    dominio: "Ativação"
+    rotulo: "GMV no core"
+    definicao: "Valor bruto dos pedidos Natura e Avon faturados pela consultora no mês."
+    formato: moeda
+    fato: fato_negocio_mes
+    expressao: "SUM(f.gmv_core)"
+    grao: "1 linha por consultora × mês"
+    dono: "Inteligência de Mercado"
+    fonte: "core_vendas.pedidos_consultora"
+    atualizacao: "D-1, 05h00 BRT"
+
+  tpv:
+    dominio: "Ativação"
+    rotulo: "TPV de adquirência"
+    definicao: "Volume transacionado nos meios de recebimento Emana Pay: link de pagamento, tap to phone e POS."
+    formato: moeda
+    fato: fato_negocio_mes
+    expressao: "SUM(f.tpv_adquirencia)"
+    grao: "1 linha por consultora × mês"
+    dono: "Head de Adquirência"
+    fonte: "pay.transacoes"
+    atualizacao: "D-0, intraday 4x"
+
+  receita_mdr:
+    dominio: "Ativação"
+    rotulo: "Receita de MDR"
+    definicao: "TPV multiplicado pela taxa média de 3,99% praticada sobre recebimentos."
+    formato: moeda
+    fato: fato_negocio_mes
+    expressao: "SUM(f.tpv_adquirencia) * 0.0399"
+    grao: "1 linha por consultora × mês"
+    dono: "Head de Adquirência"
+    fonte: "pay.transacoes + tabela de precos"
+    atualizacao: "D-0, intraday 4x"
+
+  consultoras_ativas:
+    dominio: "Ativação"
+    rotulo: "Consultoras ativas"
+    definicao: >
+      Consultoras com pelo menos 1 pedido faturado no mês. Definição unificada:
+      antes, Crédito contava 'com contrato vigente' e Comercial contava 'com pedido'.
+      O Book fixou a regra de pedido faturado. Divergência histórica de 11 p.p.
+    formato: inteiro
+    fato: fato_negocio_mes
+    expressao: "COUNT(DISTINCT CASE WHEN f.pedidos > 0 THEN f.sk_consultora END)"
+    grao: "1 linha por consultora × mês"
+    dono: "Inteligência de Mercado"
+    fonte: "core_vendas.pedidos_consultora"
+    atualizacao: "D-1, 05h00 BRT"
+    armadilha: "Não somar entre meses. É métrica não aditiva no tempo (distinct count)."
+
+  gmv_por_consultora:
+    dominio: "Ativação"
+    rotulo: "GMV por consultora ativa"
+    definicao: "GMV no core dividido pelo número de consultoras ativas no período."
+    formato: moeda
+    fato: fato_negocio_mes
+    expressao: "SUM(f.gmv_core) / NULLIF(COUNT(DISTINCT CASE WHEN f.pedidos > 0 THEN f.sk_consultora END),0)"
+    grao: "1 linha por consultora × mês"
+    dono: "Inteligência de Mercado"
+    fonte: "core_vendas.pedidos_consultora"
+    atualizacao: "D-1, 05h00 BRT"
+
+  margem_core_gerada:
+    dominio: "Ativação"
+    rotulo: "Margem gerada no core"
+    definicao: "GMV no core multiplicado pela margem de contribuição média de 31%."
+    formato: moeda
+    fato: fato_negocio_mes
+    expressao: "SUM(f.gmv_core) * 0.31"
+    grao: "1 linha por consultora × mês"
+    dono: "Planejamento Financeiro"
+    fonte: "core_vendas.pedidos_consultora + parametro de margem"
+    atualizacao: "M+1, 3º dia útil"
+    armadilha: "Margem é parâmetro versionado, revista trimestralmente."
+
+  consultoras_convidadas:
+    dominio: "Aquisição"
+    rotulo: "Consultoras convidadas (acumulado)"
+    definicao: >
+      Consultoras elegíveis (faixa de risco A a D) que já receberam o convite para abrir
+      conta no Emana Pay, acumulado até o mês.
+    formato: inteiro
+    fato: fato_jornada_mensal
+    expressao: "MAX(f.convidadas_acum)"
+    grao: "1 linha por mês"
+    dono: "Growth / Aquisição"
+    fonte: "dim_consultora.indice_convite_emana (camada gold)"
+    atualizacao: "D-1, 05h00 BRT"
+
+  consultoras_cadastradas_emana:
+    dominio: "Aquisição"
+    rotulo: "Consultoras cadastradas (acumulado)"
+    definicao: "Consultoras que concluíram a abertura da conta Emana Pay, acumulado até o mês."
+    formato: inteiro
+    fato: fato_jornada_mensal
+    expressao: "MAX(f.cadastradas_acum)"
+    grao: "1 linha por mês"
+    dono: "Growth / Aquisição"
+    fonte: "dim_consultora.indice_cadastro_emana (camada gold)"
+    atualizacao: "D-1, 05h00 BRT"
+
+  consultoras_ativas_emana:
+    dominio: "Retenção"
+    rotulo: "Consultoras ativas no Emana Pay"
+    definicao: "Consultoras cadastradas que transacionaram no Emana Pay no mês (ainda não deram churn)."
+    formato: inteiro
+    fato: fato_jornada_mensal
+    expressao: "MAX(f.ativas_no_mes)"
+    grao: "1 linha por mês"
+    dono: "Retenção / CRM"
+    fonte: "fato_negocio_mes.usa_emana_pay_mes (camada gold)"
+    atualizacao: "D-1, 05h00 BRT"
+    armadilha: "Não confundir com 'consultoras_ativas' (core Natura/Avon). Este é só uso do Emana Pay."
+
+  churn_emana_no_mes:
+    dominio: "Retenção"
+    rotulo: "Churn do mês"
+    definicao: "Consultoras que pararam de transacionar no Emana Pay especificamente naquele mês."
+    formato: inteiro
+    fato: fato_jornada_mensal
+    expressao: "MAX(f.churn_no_mes)"
+    grao: "1 linha por mês"
+    dono: "Retenção / CRM"
+    fonte: "dim_consultora.indice_churn_emana (camada gold)"
+    atualizacao: "D-1, 05h00 BRT"
+
+  churn_emana_acumulado:
+    dominio: "Retenção"
+    rotulo: "Churn acumulado"
+    definicao: "Total de consultoras que já deram churn do Emana Pay desde o início da base."
+    formato: inteiro
+    fato: fato_jornada_mensal
+    expressao: "MAX(f.churn_acum)"
+    grao: "1 linha por mês"
+    dono: "Retenção / CRM"
+    fonte: "dim_consultora.indice_churn_emana (camada gold)"
+    atualizacao: "D-1, 05h00 BRT"
+    armadilha: >
+      Métrica de estoque (acumulada), não soma entre meses. A taxa de churn mensal
+      correta usa o churn do mês sobre a base ativa do mês anterior, não este total.

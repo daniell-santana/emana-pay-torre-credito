@@ -1,0 +1,27 @@
+# Ambiente virtual
+.venv/
+venv/
+env/
+
+# Cache e bytecode do Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Banco de dados gerado (recriado por warehouse.py a cada build)
+dados/*.duckdb
+dados/*.duckdb.wal
+
+# Segredos e variaveis de ambiente locais
+.env
+.env.local
+*.env
+
+# Editor e sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

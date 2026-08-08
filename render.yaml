@@ -1,0 +1,20 @@
+# Blueprint do Render (Infrastructure as Code).
+# Ao conectar este repositório no Render como um Blueprint, este arquivo
+# descreve o unico servico necessario: build, start, variaveis de ambiente
+# e o endpoint de health check. Referencia: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: emana-torre-credito
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: >-
+      pip install -r requirements.txt &&
+      cd src &&
+      python warehouse.py &&
+      python verificar.py
+    startCommand: cd src && uvicorn api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/saude
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false

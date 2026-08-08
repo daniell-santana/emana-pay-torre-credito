@@ -1,0 +1,380 @@
+version: 2
+
+# GERADO A PARTIR DE metricas/book_metricas.yml (v2.4.0) - NAO EDITAR A MAO
+
+metrics:
+  - name: credito_originado
+    label: "Crédito originado"
+    description: "Soma do valor contratado em operações APROVADAS no mês de originação. Não inclui propostas negadas nem canceladas em até 5 dias (janela de arrependimento)."
+    type: sum
+    model: ref('fato_originacao')
+    expression: "SUM(CASE WHEN f.aprovado THEN f.valor_originado ELSE 0 END)"
+    config:
+      meta:
+        owner: "Head de Crédito"
+        grain: "1 linha por contrato"
+        source: "core_credito.contratos (Databricks, camada gold)"
+        refresh: "D-1, 06h30 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+      - produto
+
+  - name: taxa_aprovacao
+    label: "Taxa de aprovação"
+    description: "Contratos aprovados dividido pelo total de propostas submetidas no período."
+    type: derived
+    model: ref('fato_originacao')
+    expression: "SUM(CASE WHEN f.aprovado THEN 1 ELSE 0 END) * 1.0 / NULLIF(COUNT(*),0)"
+    config:
+      meta:
+        owner: "Head de Crédito"
+        grain: "1 linha por proposta"
+        source: "core_credito.propostas"
+        refresh: "D-1, 06h30 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+      - produto
+
+  - name: ticket_medio_originacao
+    label: "Ticket médio da originação"
+    description: "Crédito originado dividido pelo numero de contratos aprovados."
+    type: sum
+    model: ref('fato_originacao')
+    expression: "SUM(CASE WHEN f.aprovado THEN f.valor_originado ELSE 0 END) / NULLIF(SUM(CASE WHEN f.aprovado THEN 1 ELSE 0 END),0)"
+    config:
+      meta:
+        owner: "Head de Crédito"
+        grain: "1 linha por contrato"
+        source: "core_credito.contratos"
+        refresh: "D-1, 06h30 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+      - produto
+
+  - name: npl90
+    label: "NPL 90+"
+    description: "Saldo em atraso acima de 90 dias sobre o saldo total da carteira, medido na data de referência. Padrão Bacen. O numerador é saldo devedor, não valor originado."
+    type: derived
+    model: ref('fato_performance_safra')
+    expression: "SUM(f.saldo_atraso_90) / NULLIF(SUM(f.saldo_carteira),0)"
+    config:
+      meta:
+        owner: "Risco de Crédito"
+        grain: "1 linha por safra × MOB × produto × faixa × canal"
+        source: "core_credito.posicao_carteira_mensal"
+        refresh: "M+1, 5º dia útil"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre
+      - produto
+
+  - name: npl30
+    label: "NPL 30+"
+    description: "Saldo em atraso acima de 30 dias sobre o saldo total. Indicador antecedente do NPL 90+."
+    type: derived
+    model: ref('fato_performance_safra')
+    expression: "SUM(f.saldo_atraso_30) / NULLIF(SUM(f.saldo_carteira),0)"
+    config:
+      meta:
+        owner: "Risco de Crédito"
+        grain: "1 linha por safra × MOB × produto × faixa × canal"
+        source: "core_credito.posicao_carteira_mensal"
+        refresh: "M+1, 5º dia útil"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre
+      - produto
+
+  - name: saldo_carteira
+    label: "Saldo da carteira"
+    description: "Saldo devedor em aberto na data de referência."
+    type: sum
+    model: ref('fato_performance_safra')
+    expression: "SUM(f.saldo_carteira)"
+    config:
+      meta:
+        owner: "Risco de Crédito"
+        grain: "1 linha por safra × MOB × produto × faixa × canal"
+        source: "core_credito.posicao_carteira_mensal"
+        refresh: "M+1, 5º dia útil"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre
+      - produto
+
+  - name: perda_esperada
+    label: "Perda esperada"
+    description: "Saldo em atraso 90+ multiplicado pela LGD de 68% (curva histórica de recuperação)."
+    type: sum
+    model: ref('fato_performance_safra')
+    expression: "SUM(f.saldo_atraso_90) * 0.68"
+    config:
+      meta:
+        owner: "Risco de Crédito"
+        grain: "1 linha por safra × MOB × produto × faixa × canal"
+        source: "core_credito.posicao_carteira_mensal + parametro LGD"
+        refresh: "M+1, 5º dia útil"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre
+      - produto
+
+  - name: gmv_core
+    label: "GMV no core"
+    description: "Valor bruto dos pedidos Natura e Avon faturados pela consultora no mês."
+    type: sum
+    model: ref('fato_negocio_mes')
+    expression: "SUM(f.gmv_core)"
+    config:
+      meta:
+        owner: "Inteligência de Mercado"
+        grain: "1 linha por consultora × mês"
+        source: "core_vendas.pedidos_consultora"
+        refresh: "D-1, 05h00 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+
+  - name: tpv
+    label: "TPV de adquirência"
+    description: "Volume transacionado nos meios de recebimento Emana Pay: link de pagamento, tap to phone e POS."
+    type: sum
+    model: ref('fato_negocio_mes')
+    expression: "SUM(f.tpv_adquirencia)"
+    config:
+      meta:
+        owner: "Head de Adquirência"
+        grain: "1 linha por consultora × mês"
+        source: "pay.transacoes"
+        refresh: "D-0, intraday 4x"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+
+  - name: receita_mdr
+    label: "Receita de MDR"
+    description: "TPV multiplicado pela taxa média de 3,99% praticada sobre recebimentos."
+    type: sum
+    model: ref('fato_negocio_mes')
+    expression: "SUM(f.tpv_adquirencia) * 0.0399"
+    config:
+      meta:
+        owner: "Head de Adquirência"
+        grain: "1 linha por consultora × mês"
+        source: "pay.transacoes + tabela de precos"
+        refresh: "D-0, intraday 4x"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+
+  - name: consultoras_ativas
+    label: "Consultoras ativas"
+    description: "Consultoras com pelo menos 1 pedido faturado no mês. Definição unificada: antes, Crédito contava 'com contrato vigente' e Comercial contava 'com pedido'. O Book fixou a regra de pedido faturado. Divergência histórica de 11 p.p."
+    type: count_distinct
+    model: ref('fato_negocio_mes')
+    expression: "COUNT(DISTINCT CASE WHEN f.pedidos > 0 THEN f.sk_consultora END)"
+    config:
+      meta:
+        owner: "Inteligência de Mercado"
+        grain: "1 linha por consultora × mês"
+        source: "core_vendas.pedidos_consultora"
+        refresh: "D-1, 05h00 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+
+  - name: gmv_por_consultora
+    label: "GMV por consultora ativa"
+    description: "GMV no core dividido pelo número de consultoras ativas no período."
+    type: sum
+    model: ref('fato_negocio_mes')
+    expression: "SUM(f.gmv_core) / NULLIF(COUNT(DISTINCT CASE WHEN f.pedidos > 0 THEN f.sk_consultora END),0)"
+    config:
+      meta:
+        owner: "Inteligência de Mercado"
+        grain: "1 linha por consultora × mês"
+        source: "core_vendas.pedidos_consultora"
+        refresh: "D-1, 05h00 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+
+  - name: margem_core_gerada
+    label: "Margem gerada no core"
+    description: "GMV no core multiplicado pela margem de contribuição média de 31%."
+    type: sum
+    model: ref('fato_negocio_mes')
+    expression: "SUM(f.gmv_core) * 0.31"
+    config:
+      meta:
+        owner: "Planejamento Financeiro"
+        grain: "1 linha por consultora × mês"
+        source: "core_vendas.pedidos_consultora + parametro de margem"
+        refresh: "M+1, 3º dia útil"
+        book_version: "2.4.0"
+    dimensions:
+      - regiao
+      - uf
+      - nivel_plano
+      - marca
+      - faixa_risco
+      - canal
+      - publico_prioritario
+      - ano_mes
+      - trimestre
+
+  - name: consultoras_convidadas
+    label: "Consultoras convidadas (acumulado)"
+    description: "Consultoras elegíveis (faixa de risco A a D) que já receberam o convite para abrir conta no Emana Pay, acumulado até o mês."
+    type: count_distinct
+    model: ref('fato_jornada_mensal')
+    expression: "MAX(f.convidadas_acum)"
+    config:
+      meta:
+        owner: "Growth / Aquisição"
+        grain: "1 linha por mês"
+        source: "dim_consultora.indice_convite_emana (camada gold)"
+        refresh: "D-1, 05h00 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre
+
+  - name: consultoras_cadastradas_emana
+    label: "Consultoras cadastradas (acumulado)"
+    description: "Consultoras que concluíram a abertura da conta Emana Pay, acumulado até o mês."
+    type: count_distinct
+    model: ref('fato_jornada_mensal')
+    expression: "MAX(f.cadastradas_acum)"
+    config:
+      meta:
+        owner: "Growth / Aquisição"
+        grain: "1 linha por mês"
+        source: "dim_consultora.indice_cadastro_emana (camada gold)"
+        refresh: "D-1, 05h00 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre
+
+  - name: consultoras_ativas_emana
+    label: "Consultoras ativas no Emana Pay"
+    description: "Consultoras cadastradas que transacionaram no Emana Pay no mês (ainda não deram churn)."
+    type: count_distinct
+    model: ref('fato_jornada_mensal')
+    expression: "MAX(f.ativas_no_mes)"
+    config:
+      meta:
+        owner: "Retenção / CRM"
+        grain: "1 linha por mês"
+        source: "fato_negocio_mes.usa_emana_pay_mes (camada gold)"
+        refresh: "D-1, 05h00 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre
+
+  - name: churn_emana_no_mes
+    label: "Churn do mês"
+    description: "Consultoras que pararam de transacionar no Emana Pay especificamente naquele mês."
+    type: count_distinct
+    model: ref('fato_jornada_mensal')
+    expression: "MAX(f.churn_no_mes)"
+    config:
+      meta:
+        owner: "Retenção / CRM"
+        grain: "1 linha por mês"
+        source: "dim_consultora.indice_churn_emana (camada gold)"
+        refresh: "D-1, 05h00 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre
+
+  - name: churn_emana_acumulado
+    label: "Churn acumulado"
+    description: "Total de consultoras que já deram churn do Emana Pay desde o início da base."
+    type: count_distinct
+    model: ref('fato_jornada_mensal')
+    expression: "MAX(f.churn_acum)"
+    config:
+      meta:
+        owner: "Retenção / CRM"
+        grain: "1 linha por mês"
+        source: "dim_consultora.indice_churn_emana (camada gold)"
+        refresh: "D-1, 05h00 BRT"
+        book_version: "2.4.0"
+    dimensions:
+      - ano_mes
+      - trimestre

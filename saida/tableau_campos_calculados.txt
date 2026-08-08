@@ -1,0 +1,93 @@
+CAMPOS CALCULADOS - PUBLISHED DATA SOURCE 'Emana Pay - Credito'
+Gerado do Book de Metricas v2.4.0. Nao editar no Tableau Desktop.
+==========================================================================
+
+[Crédito originado]
+  // Soma do valor contratado em operações APROVADAS no mês de originação. Não inclui propostas negadas nem canceladas em até 5 dias (janela de arrependimento).
+  // dono: Head de Crédito | atualizacao: D-1, 06h30 BRT
+  SUM(IF aprovado THEN valor_originado ELSE 0 END)
+
+[Taxa de aprovação]
+  // Contratos aprovados dividido pelo total de propostas submetidas no período.
+  // dono: Head de Crédito | atualizacao: D-1, 06h30 BRT
+  SUM(IF aprovado THEN 1 ELSE 0 END) * 1.0 / ZN(COUNT(*),0)
+
+[Ticket médio da originação]
+  // Crédito originado dividido pelo numero de contratos aprovados.
+  // dono: Head de Crédito | atualizacao: D-1, 06h30 BRT
+  SUM(IF aprovado THEN valor_originado ELSE 0 END) / ZN(SUM(IF aprovado THEN 1 ELSE 0 END),0)
+
+[NPL 90+]
+  // Saldo em atraso acima de 90 dias sobre o saldo total da carteira, medido na data de referência. Padrão Bacen. O numerador é saldo devedor, não valor originado.
+  // dono: Risco de Crédito | atualizacao: M+1, 5º dia útil
+  SUM(saldo_atraso_90) / ZN(SUM(saldo_carteira),0)
+
+[NPL 30+]
+  // Saldo em atraso acima de 30 dias sobre o saldo total. Indicador antecedente do NPL 90+.
+  // dono: Risco de Crédito | atualizacao: M+1, 5º dia útil
+  SUM(saldo_atraso_30) / ZN(SUM(saldo_carteira),0)
+
+[Saldo da carteira]
+  // Saldo devedor em aberto na data de referência.
+  // dono: Risco de Crédito | atualizacao: M+1, 5º dia útil
+  SUM(saldo_carteira)
+
+[Perda esperada]
+  // Saldo em atraso 90+ multiplicado pela LGD de 68% (curva histórica de recuperação).
+  // dono: Risco de Crédito | atualizacao: M+1, 5º dia útil
+  SUM(saldo_atraso_90) * 0.68
+
+[GMV no core]
+  // Valor bruto dos pedidos Natura e Avon faturados pela consultora no mês.
+  // dono: Inteligência de Mercado | atualizacao: D-1, 05h00 BRT
+  SUM(gmv_core)
+
+[TPV de adquirência]
+  // Volume transacionado nos meios de recebimento Emana Pay: link de pagamento, tap to phone e POS.
+  // dono: Head de Adquirência | atualizacao: D-0, intraday 4x
+  SUM(tpv_adquirencia)
+
+[Receita de MDR]
+  // TPV multiplicado pela taxa média de 3,99% praticada sobre recebimentos.
+  // dono: Head de Adquirência | atualizacao: D-0, intraday 4x
+  SUM(tpv_adquirencia) * 0.0399
+
+[Consultoras ativas]
+  // Consultoras com pelo menos 1 pedido faturado no mês. Definição unificada: antes, Crédito contava 'com contrato vigente' e Comercial contava 'com pedido'. O Book fixou a regra de pedido faturado. Divergência histórica de 11 p.p.
+  // dono: Inteligência de Mercado | atualizacao: D-1, 05h00 BRT
+  COUNTD(IF pedidos > 0 THEN sk_consultora END)
+
+[GMV por consultora ativa]
+  // GMV no core dividido pelo número de consultoras ativas no período.
+  // dono: Inteligência de Mercado | atualizacao: D-1, 05h00 BRT
+  SUM(gmv_core) / ZN(COUNTD(IF pedidos > 0 THEN sk_consultora END),0)
+
+[Margem gerada no core]
+  // GMV no core multiplicado pela margem de contribuição média de 31%.
+  // dono: Planejamento Financeiro | atualizacao: M+1, 3º dia útil
+  SUM(gmv_core) * 0.31
+
+[Consultoras convidadas (acumulado)]
+  // Consultoras elegíveis (faixa de risco A a D) que já receberam o convite para abrir conta no Emana Pay, acumulado até o mês.
+  // dono: Growth / Aquisição | atualizacao: D-1, 05h00 BRT
+  MAX(convidadas_acum)
+
+[Consultoras cadastradas (acumulado)]
+  // Consultoras que concluíram a abertura da conta Emana Pay, acumulado até o mês.
+  // dono: Growth / Aquisição | atualizacao: D-1, 05h00 BRT
+  MAX(cadastradas_acum)
+
+[Consultoras ativas no Emana Pay]
+  // Consultoras cadastradas que transacionaram no Emana Pay no mês (ainda não deram churn).
+  // dono: Retenção / CRM | atualizacao: D-1, 05h00 BRT
+  MAX(ativas_no_mes)
+
+[Churn do mês]
+  // Consultoras que pararam de transacionar no Emana Pay especificamente naquele mês.
+  // dono: Retenção / CRM | atualizacao: D-1, 05h00 BRT
+  MAX(churn_no_mes)
+
+[Churn acumulado]
+  // Total de consultoras que já deram churn do Emana Pay desde o início da base.
+  // dono: Retenção / CRM | atualizacao: D-1, 05h00 BRT
+  MAX(churn_acum)

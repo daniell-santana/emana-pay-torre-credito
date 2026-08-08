@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torre de Controle da Jornada · Emana Pay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* identidade Emana Pay: magenta como cor de marca, roxo como acento secundario -
+     baseado no app (emanapay.com.br, logo e telas em magenta/roxo sobre branco) */
+  --magenta:#E1006E; --magenta-escuro:#A3004F; --magenta-claro:#FCE1EF;
+  --roxo:#6B3FA0; --roxo-escuro:#4C2C79; --roxo-claro:#EEE6F8;
+  --verde:#1E9E5A; --verde-claro:#E1F5E9;
+  --azul:#3D5AA6; --azul-claro:#E8ECF8;
+  --alerta:#D6382B; --alerta-claro:#FBE4E1;
+  --tinta:#221C2C; --tinta-media:#6B6478; --tinta-fraca:#9B93A8;
+  --areia:#FAF8FC; --papel:#FFFFFF; --linha:#E8E3EF; --linha-forte:#D3CBDE;
+  --display:"Poppins","Segoe UI",system-ui,sans-serif;
+  --ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--areia);color:var(--tinta);font-family:var(--ui);
+  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.01em;margin:0}
+a{color:inherit}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+::selection{background:var(--magenta-claro)}
+
+/* ------------------------------------------------------------ estrutura */
+.casca{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.trilho{position:sticky;top:0;height:100vh;border-right:1px solid var(--linha);
+  background:var(--papel);padding:22px 16px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+.marca{display:flex;align-items:center;gap:11px;padding:0 6px}
+.selo{width:34px;height:34px;border-radius:11px;flex:none;
+  background:linear-gradient(135deg,var(--magenta) 0%,var(--roxo) 100%)}
+.marca b{font-family:var(--display);font-size:15.5px;font-weight:700;display:block;line-height:1.15}
+.marca span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta-fraca)}
+nav{display:flex;flex-direction:column;gap:2px}
+.grupo-nav{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--tinta-fraca);padding:14px 10px 4px}
+nav button.item-nav{display:flex;gap:10px;align-items:center;text-decoration:none;padding:9px 10px;
+  border-radius:10px;color:var(--tinta-media);font-size:13.5px;font-weight:500;border:0;
+  background:transparent;width:100%;text-align:left}
+nav button.item-nav svg{flex:none;width:17px;height:17px;stroke:var(--tinta-fraca);opacity:.85}
+nav button.item-nav:hover{background:var(--areia);color:var(--tinta)}
+nav button.item-nav.ativo{background:var(--magenta-claro);color:var(--magenta-escuro);font-weight:600}
+nav button.item-nav.ativo svg{stroke:var(--magenta-escuro);opacity:1}
+.rodape-trilho{margin-top:auto;font-size:11.5px;color:var(--tinta-fraca);line-height:1.5;padding:0 6px}
+.pino{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;
+  background:var(--verde-claro);color:var(--verde);padding:3px 8px;border-radius:20px}
+.pino i{width:6px;height:6px;border-radius:50%;background:var(--verde);display:block}
+.pino.off{background:var(--alerta-claro);color:var(--alerta)} .pino.off i{background:var(--alerta)}
+
+main{padding:0}
+.pagina{display:none;padding:30px 40px 90px;max-width:1240px}
+.pagina.ativa{display:block}
+
+/* cabecalho de pagina: sempre eyebrow + h1 + frase de objetivo */
+.cabecalho-pagina{margin-bottom:26px;padding-bottom:20px;border-bottom:1px solid var(--linha)}
+.sobrescrito{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--magenta);margin-bottom:8px}
+.cabecalho-pagina h1{font-size:28px;line-height:1.15}
+.objetivo-pagina{margin:9px 0 0;color:var(--tinta-media);max-width:76ch;font-size:14.5px}
+.objetivo-pagina b{color:var(--tinta)}
+
+section{margin-bottom:36px}
+.titulo-secao{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.titulo-secao h2{font-size:19px}
+.titulo-secao .nota{font-size:12px;color:var(--tinta-fraca);font-family:var(--mono)}
+
+/* ------------------------------------------------------------ cartoes */
+.painel{background:var(--papel);border:1px solid var(--linha);border-radius:var(--r);padding:22px}
+.duas{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+.duas-iguais{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.titulo-painel{font-family:var(--display);font-size:16px;font-weight:600;margin-bottom:3px}
+.sub-painel{font-size:12.5px;color:var(--tinta-media);margin-bottom:16px}
+
+/* ------------------------------------------------------------ insight: leitura + prescricao */
+.insight-grupo{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:16px;
+  background:var(--linha);border:1px solid var(--linha);border-radius:11px;overflow:hidden}
+.insight-bloco{background:var(--papel);padding:14px 16px}
+.insight-bloco.leitura{background:var(--areia)}
+.insight-bloco.prescricao{background:#FFFCF7}
+.insight-rotulo{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;
+  text-transform:uppercase;letter-spacing:.09em;color:var(--tinta-fraca);margin-bottom:6px}
+.insight-bloco.leitura .insight-rotulo::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--azul)}
+.insight-bloco.prescricao .insight-rotulo::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--magenta)}
+.insight-bloco p{margin:0;font-size:13.5px;color:var(--tinta);line-height:1.55}
+.insight-bloco p b{color:var(--magenta-escuro)}
+@media(max-width:760px){.insight-grupo{grid-template-columns:1fr}}
+
+/* ------------------------------------------------------------ kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{background:var(--papel);border:1px solid var(--linha);border-radius:var(--r);
+  padding:16px 17px;text-align:left;transition:.15s;position:relative}
+.kpi:hover{border-color:var(--magenta);transform:translateY(-2px)}
+.kpi .rot{font-size:11.5px;color:var(--tinta-media);text-transform:uppercase;
+  letter-spacing:.06em;font-weight:600;line-height:1.3;min-height:29px}
+.kpi .val{font-family:var(--display);font-size:25px;font-weight:600;margin-top:7px;line-height:1}
+.kpi .var{font-family:var(--mono);font-size:11.5px;margin-top:7px;color:var(--verde)}
+.kpi .var.ruim{color:var(--alerta)}
+.kpi .lupa{position:absolute;top:12px;right:13px;font-family:var(--mono);font-size:10px;
+  color:var(--tinta-fraca);opacity:0;transition:.15s}
+.kpi:hover .lupa{opacity:1}
+
+/* ------------------------------------------------------------ controles */
+.controles{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+select,input[type=text]{font-family:var(--ui);font-size:13px;padding:7px 11px;
+  border:1px solid var(--linha-forte);border-radius:9px;background:var(--papel);color:var(--tinta)}
+.chip{border:1px solid var(--linha-forte);background:var(--papel);padding:6px 13px;
+  border-radius:20px;font-size:12.5px;font-weight:600;color:var(--tinta-media);transition:.12s}
+.chip[aria-pressed=true]{background:var(--tinta);border-color:var(--tinta);color:#fff}
+.chip.risco[aria-pressed=true]{background:var(--magenta);border-color:var(--magenta)}
+.botao{background:var(--tinta);color:#fff;border:0;padding:9px 18px;border-radius:9px;
+  font-weight:600;font-size:13.5px}
+.botao.magenta{background:var(--magenta)}
+.botao.contorno{background:transparent;color:var(--tinta);border:1px solid var(--linha-forte)}
+.botao:disabled{opacity:.45;cursor:not-allowed}
+.botao:hover:not(:disabled){opacity:.9}
+label.campo{font-size:12px;color:var(--tinta-media);font-weight:600;display:block;margin-bottom:5px}
+input[type=range]{width:100%;accent-color:var(--magenta)}
+
+/* ------------------------------------------------------------ tabela */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--tinta-fraca);font-weight:500;
+  padding:8px 10px;border-bottom:1px solid var(--linha-forte)}
+td{padding:9px 10px;border-bottom:1px solid var(--linha)}
+td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--areia)}
+
+/* ------------------------------------------------------------ alertas / pills */
+.alerta{display:flex;gap:14px;padding:15px 17px;border-radius:12px;border:1px solid var(--linha);
+  background:var(--papel);align-items:flex-start;margin-bottom:11px}
+.alerta .faixa{width:4px;align-self:stretch;border-radius:4px;flex:none}
+.alerta h4{margin:0 0 4px;font-size:14.5px;font-family:var(--ui);font-weight:700}
+.alerta p{margin:0;font-size:13px;color:var(--tinta-media)}
+.alerta .acao{margin-top:7px;font-size:12.5px;color:var(--tinta);font-weight:600}
+.alerta .rotulo{font-family:var(--mono);font-size:10px;text-transform:uppercase;
+  letter-spacing:.1em;margin-bottom:5px}
+.n-critico .faixa{background:var(--alerta)} .n-critico .rotulo{color:var(--alerta)}
+.n-atencao .faixa{background:var(--roxo)} .n-atencao .rotulo{color:var(--roxo-escuro)}
+.n-oportunidade .faixa{background:var(--verde)} .n-oportunidade .rotulo{color:var(--verde)}
+.n-governanca .faixa{background:var(--azul)} .n-governanca .rotulo{color:var(--azul)}
+
+.pill{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;
+  text-transform:uppercase;letter-spacing:.06em;padding:3px 9px;border-radius:20px;font-weight:600}
+.pill-baixa{background:var(--verde-claro);color:var(--verde)}
+.pill-media{background:var(--roxo-claro);color:var(--roxo-escuro)}
+.pill-alta{background:var(--alerta-claro);color:var(--alerta)}
+.pill-pendente_aprovacao{background:var(--magenta-claro);color:var(--magenta-escuro)}
+.pill-aprovado{background:var(--azul-claro);color:var(--azul)}
+.pill-enviado_simulado{background:var(--verde-claro);color:var(--verde)}
+.pill-rejeitado{background:var(--alerta-claro);color:var(--alerta)}
+
+/* ------------------------------------------------------------ sql */
+pre.sql{font-family:var(--mono);font-size:11.5px;line-height:1.65;background:#221C2C;color:#F3E7DA;
+  padding:15px 17px;border-radius:11px;overflow-x:auto;margin:0;white-space:pre}
+pre.sql .kw{color:#F5A85C} pre.sql .fn{color:#8FD0A0} pre.sql .str{color:#F0A0C4}
+
+/* ------------------------------------------------------------ gaveta */
+.veu{position:fixed;inset:0;background:rgba(42,29,22,.34);opacity:0;pointer-events:none;
+  transition:.2s;z-index:40}
+.veu.aberto{opacity:1;pointer-events:auto}
+.gaveta{position:fixed;top:0;right:0;height:100vh;width:min(560px,94vw);background:var(--papel);
+  border-left:1px solid var(--linha);z-index:50;transform:translateX(102%);transition:.26s cubic-bezier(.4,0,.2,1);
+  overflow-y:auto;padding:28px 30px 60px}
+.gaveta.aberto{transform:none}
+.gaveta .fechar{position:absolute;top:20px;right:22px;border:1px solid var(--linha-forte);
+  background:var(--papel);border-radius:9px;width:30px;height:30px;line-height:1;color:var(--tinta-media)}
+.gaveta h3{font-size:22px;margin-bottom:4px;padding-right:40px}
+.ficha{display:grid;grid-template-columns:118px 1fr;gap:9px 14px;margin:20px 0;font-size:13px}
+.ficha dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--tinta-fraca);padding-top:2px}
+.ficha dd{margin:0;color:var(--tinta)}
+.armadilha{background:var(--magenta-claro);border-left:3px solid var(--magenta);padding:12px 14px;
+  border-radius:0 9px 9px 0;font-size:13px;margin:16px 0}
+.armadilha b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--magenta-escuro);margin-bottom:4px}
+
+/* ------------------------------------------------------------ agente de IA */
+.cartao-guardrail{display:flex;gap:11px;padding:13px 15px;border:1px solid var(--linha);
+  border-radius:11px;background:var(--papel)}
+.cartao-guardrail svg{flex:none;width:18px;height:18px;stroke:var(--verde);margin-top:1px}
+.cartao-guardrail b{display:block;font-size:13px;margin-bottom:2px}
+.cartao-guardrail p{margin:0;font-size:12.5px;color:var(--tinta-media);line-height:1.5}
+.grade-guardrails{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+
+.cartao-segmento{border:1px solid var(--linha-forte);border-radius:12px;padding:14px 16px;
+  background:var(--papel);cursor:pointer;transition:.12s}
+.cartao-segmento:hover{border-color:var(--magenta)}
+.cartao-segmento.selecionado{border-color:var(--magenta);background:var(--magenta-claro)}
+.cartao-segmento .dominio{font-family:var(--mono);font-size:10px;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--tinta-fraca)}
+.cartao-segmento .nome{font-family:var(--display);font-size:16px;font-weight:600;margin:3px 0 6px}
+.cartao-segmento .taxa{font-family:var(--mono);font-size:12.5px}
+
+.diagnostico-card{border:1px solid var(--linha);border-radius:13px;padding:20px;background:var(--papel)}
+.diagnostico-card h4{font-size:16px;margin-bottom:8px}
+.mensagem-preview{background:var(--areia);border:1px dashed var(--linha-forte);border-radius:10px;
+  padding:12px 14px;font-size:13px;margin-top:6px;white-space:pre-wrap}
+
+.fila-item{border:1px solid var(--linha);border-radius:11px;padding:13px 15px;margin-bottom:9px;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:var(--papel)}
+.fila-item .esquerda{flex:1;min-width:0}
+.fila-item .segmento{font-weight:700;font-size:13.5px}
+.fila-item .resumo{font-size:12.5px;color:var(--tinta-media);margin-top:3px}
+.fila-item .acoes{display:flex;gap:7px;flex:none}
+.fila-item .acoes button{font-size:11.5px;padding:6px 11px}
+
+/* ------------------------------------------------------------ diversos */
+.legenda{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--tinta-media);margin-top:12px}
+.legenda span{display:flex;align-items:center;gap:6px}
+.legenda i{width:16px;height:3px;border-radius:2px;display:block}
+.legenda i.tracejado{background:repeating-linear-gradient(90deg,var(--magenta) 0 4px,transparent 4px 7px)}
+.destaque{background:var(--areia);border:1px dashed var(--linha-forte);border-radius:11px;
+  padding:15px 17px;font-size:13.5px;line-height:1.6}
+.destaque b{color:var(--magenta-escuro)}
+.numerao{font-family:var(--display);font-size:30px;font-weight:600;line-height:1.05}
+.carregando{color:var(--tinta-fraca);font-family:var(--mono);font-size:12px;padding:26px 0}
+svg{display:block;max-width:100%}
+.erro{background:var(--alerta-claro);border:1px solid var(--alerta);color:var(--alerta);
+  padding:12px 15px;border-radius:10px;font-size:13px}
+.cartoes-nav-rapida{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cartao-nav-rapida{border:1px solid var(--linha);border-radius:13px;padding:16px 17px;background:var(--papel);
+  text-align:left;transition:.12s;cursor:pointer}
+.cartao-nav-rapida:hover{border-color:var(--magenta);transform:translateY(-2px)}
+.cartao-nav-rapida .eyebrow{font-family:var(--mono);font-size:10px;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--magenta-escuro)}
+.cartao-nav-rapida .titulo{font-family:var(--display);font-size:16.5px;font-weight:600;margin:5px 0 5px}
+.cartao-nav-rapida p{margin:0;font-size:12.5px;color:var(--tinta-media);line-height:1.5}
+
+.busca-book{display:flex;gap:9px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.busca-book input{flex:1;min-width:220px}
+
+/* ------------------------------------------------------------ tiers de maturidade */
+.grade-tier{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.cartao-tier{border:1px solid var(--linha);border-radius:14px;padding:17px 18px;background:var(--papel);
+  position:relative;overflow:hidden;cursor:pointer;transition:.15s}
+.cartao-tier:hover{transform:translateY(-2px);border-color:var(--linha-forte)}
+.cartao-tier::before{content:"";position:absolute;top:0;left:0;right:0;height:4px}
+.cartao-tier.tier-bronze::before{background:#B87A42}
+.cartao-tier.tier-prata::before{background:#9099A8}
+.cartao-tier.tier-ouro::before{background:#CB9B2E}
+.cartao-tier.tier-platina::before{background:var(--roxo)}
+.selo-tier{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;
+  text-transform:uppercase;letter-spacing:.08em;padding:3px 9px;border-radius:20px;margin-bottom:10px}
+.tier-bronze .selo-tier{background:#F3E4D5;color:#8A5A2B}
+.tier-prata .selo-tier{background:#EDEFF2;color:#5B6472}
+.tier-ouro .selo-tier{background:#FAF0D6;color:#93701C}
+.tier-platina .selo-tier{background:var(--roxo-claro);color:var(--roxo-escuro)}
+.cartao-tier .nome-tier{font-family:var(--display);font-size:19px;font-weight:600}
+.cartao-tier .janela-tier{font-size:11.5px;color:var(--tinta-fraca);margin-bottom:12px}
+.cartao-tier .qtd-tier{font-family:var(--display);font-size:27px;font-weight:700;line-height:1}
+.cartao-tier .share-tier{font-size:11.5px;color:var(--tinta-media);margin:2px 0 12px}
+.barra-saude{height:6px;border-radius:4px;background:var(--linha);overflow:hidden;margin-bottom:6px}
+.barra-saude i{display:block;height:100%;border-radius:4px}
+.tier-bronze .barra-saude i{background:#B87A42}
+.tier-prata .barra-saude i{background:#9099A8}
+.tier-ouro .barra-saude i{background:#CB9B2E}
+.tier-platina .barra-saude i{background:var(--roxo)}
+.rotulo-saude{font-size:11px;color:var(--tinta-media);display:flex;justify-content:space-between}
+.mini-metricas-tier{margin-top:12px;padding-top:12px;border-top:1px solid var(--linha);
+  font-size:11.5px;color:var(--tinta-media);display:flex;flex-direction:column;gap:4px}
+.mini-metricas-tier b{color:var(--tinta);font-family:var(--mono)}
+
+/* ------------------------------------------------------------ playbook (gaveta) */
+.playbook-secao{margin:16px 0}
+.playbook-secao .rotulo-mini{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--tinta-fraca);margin-bottom:7px}
+.playbook-secao ul{margin:0;padding-left:18px;font-size:13px;line-height:1.7}
+.playbook-alerta{background:var(--alerta-claro);border-left:3px solid var(--alerta);
+  padding:11px 14px;border-radius:0 9px 9px 0;font-size:12.5px;margin-top:14px}
+
+/* ------------------------------------------------------------ status geral (panorama completo) */
+.grade-status{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.cartao-status{border:1px solid var(--linha);border-radius:12px;padding:13px 14px;background:var(--papel);text-align:center}
+.cartao-status .qtd{font-family:var(--display);font-size:21px;font-weight:700}
+.cartao-status .rot{font-size:11px;color:var(--tinta-media);margin-top:2px}
+
+/* ------------------------------------------------------------ barra de filtros */
+.barra-filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--papel);
+  border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-bottom:22px}
+.barra-filtros select{font-size:12.5px;padding:6px 9px;max-width:150px}
+.barra-filtros .rotulo-filtro{font-family:var(--mono);font-size:10px;text-transform:uppercase;
+  letter-spacing:.07em;color:var(--tinta-fraca);margin-right:2px}
+.barra-filtros .separador-filtro{width:1px;height:20px;background:var(--linha-forte);margin:0 2px}
+.barra-filtros .botao-limpar{font-size:12px;color:var(--roxo-escuro);background:var(--roxo-claro);
+  border:0;padding:6px 12px;border-radius:8px;font-weight:600}
+.barra-filtros .contagem-filtro{font-family:var(--mono);font-size:11px;color:var(--tinta-fraca);
+  margin-left:auto}
+.nota-grao{font-size:11px;color:var(--tinta-fraca);margin-top:6px;font-style:italic}
+
+@media(max-width:960px){
+  .casca{grid-template-columns:1fr} .trilho{position:static;height:auto}
+  .pagina{padding:22px 18px 60px} .kpis{grid-template-columns:repeat(2,1fr)}
+  .duas,.duas-iguais,.tres,.grade-guardrails,.cartoes-nav-rapida{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="casca">
+  <aside class="trilho">
+    <div class="marca">
+      <div class="selo"></div>
+      <div><b>Torre da Jornada</b><span>Emana Pay</span></div>
+    </div>
+    <nav id="nav">
+      <div class="grupo-nav">Visão geral</div>
+      <button class="item-nav" data-pagina="visao-geral">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Visão geral
+      </button>
+      <div class="grupo-nav">Jornada</div>
+      <button class="item-nav" data-pagina="jornada">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 19V9m8 10V5m8 14v-7"/><circle cx="4" cy="6" r="2"/><circle cx="12" cy="3" r="2"/><circle cx="20" cy="9" r="2"/></svg>
+        Convite → ativação
+      </button>
+      <button class="item-nav" data-pagina="aquisicao">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+        Aquisição &amp; GMV
+      </button>
+      <div class="grupo-nav">Crédito</div>
+      <button class="item-nav" data-pagina="credito">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+        Crédito &amp; risco
+      </button>
+      <div class="grupo-nav">Retenção</div>
+      <button class="item-nav" data-pagina="retencao">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M13 3a9 9 0 100 18 9 9 0 000-18z"/><path d="M13 8v5l3 3"/></svg>
+        Retenção &amp; churn
+      </button>
+      <button class="item-nav" data-pagina="agente">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="4" y="7" width="16" height="12" rx="2.5"/><path d="M9 3.5L12 7l3-3.5M8 13h.01M16 13h.01"/></svg>
+        Agente de IA
+      </button>
+      <div class="grupo-nav">Governança</div>
+      <button class="item-nav" data-pagina="book">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+        Book de Métricas
+      </button>
+    </nav>
+    <div class="rodape-trilho">
+      <div id="estado" class="pino off"><i></i>conectando</div>
+      <p style="margin:12px 0 0">Book de Métricas <b id="versao-book">—</b><br>Dados sintéticos para demonstração.</p>
+    </div>
+  </aside>
+
+  <main id="main">
+
+  <!-- ============================================================ 1. VISÃO GERAL -->
+  <div id="barra-filtros" class="barra-filtros">
+    <span class="rotulo-filtro">Filtrar por</span>
+    <select id="f-periodo-inicio"><option value="">Período: início</option></select>
+    <select id="f-periodo-fim"><option value="">até</option></select>
+    <div class="separador-filtro"></div>
+    <select id="f-regiao"><option value="">Região</option></select>
+    <select id="f-uf"><option value="">UF</option></select>
+    <select id="f-cidade"><option value="">Cidade</option></select>
+    <div class="separador-filtro"></div>
+    <select id="f-nivel"><option value="">Categoria (nível)</option></select>
+    <select id="f-canal-global"><option value="">Canal</option></select>
+    <select id="f-tier"><option value="">Tier Emana Pay</option></select>
+    <select id="f-volume"><option value="">Volume de vendas</option></select>
+    <button class="botao-limpar" id="limpar-filtros">Limpar</button>
+    <span class="contagem-filtro" id="contagem-filtros"></span>
+  </div>
+
+  <div class="pagina" id="pagina-visao-geral">
+    <div class="cabecalho-pagina">
+      <div class="sobrescrito">Torre de controle da jornada</div>
+      <h1>Acompanhar a consultora do convite até hoje, e agir antes que ela saia</h1>
+      <p class="objetivo-pagina">Este painel une três times que hoje leem números separados: <b>Aquisição</b>
+        (quem entra), <b>Crédito</b> (quem toma limite) e <b>Retenção</b> (quem fica). Cada aba responde uma
+        pergunta de negócio específica; esta página é o resumo executivo das cinco.</p>
+    </div>
+
+    <section>
+      <div class="titulo-secao"><h2>Onde cada consultora está na jornada</h2></div>
+      <div class="painel">
+        <div class="sub-painel">Quatro tiers de relacionamento: como um programa de fidelidade aéreo. Cada um
+          pede indicadores e abordagem diferentes: uma consultora nova precisa de ativação rápida; uma veterana
+          com bom score precisa de retenção premium, não de outro incentivo de cadastro. Considera só quem está
+          <b>ativa hoje</b>; quem ainda não converteu ou já saiu tem números próprios logo abaixo.</div>
+        <div id="timeline-maturidade"><div class="carregando">carregando linha do tempo…</div></div>
+        <div class="grade-tier" id="cartoes-tier"><div class="carregando">carregando tiers…</div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Panorama completo da base</h2>
+        <span class="nota">inclui quem nunca foi elegível, convidada e churn</span></div>
+      <div class="grade-status" id="grade-status"><div class="carregando">carregando…</div></div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Como está a jornada hoje</h2>
+        <span class="nota">atualizado D-1</span></div>
+      <div class="kpis" id="kpis-geral"><div class="carregando">carregando indicadores…</div></div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Prognóstico de 6 meses</h2></div>
+      <div class="painel">
+        <div class="titulo-painel">Se nada mudar</div>
+        <div class="sub-painel">Projeção estatística (Holt) a partir da tendência recente, não é meta, é para onde os números apontam.</div>
+        <div id="prognostico-geral"><div class="carregando">calculando prognóstico…</div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>O que precisa de decisão nesta semana</h2></div>
+      <div id="alertas-geral"><div class="carregando">avaliando sinais…</div></div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Para onde ir a partir daqui</h2></div>
+      <div class="cartoes-nav-rapida" id="nav-rapida"></div>
+    </section>
+  </div>
+
+  <!-- ============================================================ 2. JORNADA -->
+  <div class="pagina" id="pagina-jornada">
+    <div class="cabecalho-pagina">
+      <div class="sobrescrito">02 · Convite → cadastro → ativação</div>
+      <h1>Quantas consultoras avançam em cada etapa</h1>
+      <p class="objetivo-pagina">Responde: <b>de cada 100 consultoras elegíveis, quantas chegam a usar o
+        Emana Pay de verdade, e onde a jornada perde mais gente?</b></p>
+    </div>
+
+    <section>
+      <div class="titulo-secao"><h2>Funil da jornada, hoje</h2></div>
+      <div class="painel">
+        <div id="funil-jornada"><div class="carregando">carregando funil…</div></div>
+        <div id="insight-funil"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Evolução mês a mês</h2></div>
+      <div class="painel">
+        <div class="sub-painel">Convidadas, cadastradas e ativas: cada linha, um estágio da jornada.</div>
+        <div id="serie-jornada"><div class="carregando">carregando série…</div></div>
+        <div class="legenda">
+          <span><i style="background:var(--tinta-fraca)"></i>convidadas (acumulado)</span>
+          <span><i style="background:var(--azul)"></i>cadastradas (acumulado)</span>
+          <span><i style="background:var(--magenta)"></i>ativas no mês</span>
+        </div>
+        <div id="insight-serie-jornada"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Projeção de consultoras ativas</h2></div>
+      <div class="painel">
+        <div id="forecast-ativas"><div class="carregando">projetando…</div></div>
+        <div id="insight-forecast-ativas"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================================================ 3. AQUISIÇÃO & ATIVAÇÃO -->
+  <div class="pagina" id="pagina-aquisicao">
+    <div class="cabecalho-pagina">
+      <div class="sobrescrito">03 · Aquisição &amp; ativação</div>
+      <h1>O Emana Pay está puxando venda, ou só acompanhando?</h1>
+      <p class="objetivo-pagina">Responde: <b>quanto do GMV Natura/Avon é explicado pelo Emana Pay, e essa
+        contribuição está crescendo ou caindo?</b></p>
+    </div>
+
+    <section>
+      <div class="titulo-secao"><h2>GMV no core: histórico e projeção</h2></div>
+      <div class="painel">
+        <div id="forecast-gmv"><div class="carregando">projetando…</div></div>
+        <div id="insight-forecast-gmv"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Quem usa o Emana Pay vende mais?</h2></div>
+      <div class="duas-iguais">
+        <div class="painel">
+          <div class="titulo-painel">GMV médio: com Emana Pay vs. sem</div>
+          <div id="grafico-uplift"><div class="carregando">calculando…</div></div>
+        </div>
+        <div class="painel">
+          <div class="titulo-painel">Origem das consultoras cadastradas</div>
+          <div id="grafico-canal-aquisicao"><div class="carregando">calculando…</div></div>
+        </div>
+      </div>
+      <div id="insight-aquisicao"></div>
+    </section>
+  </div>
+
+  <!-- ============================================================ 4. CRÉDITO & RISCO -->
+  <div class="pagina" id="pagina-credito">
+    <div class="cabecalho-pagina">
+      <div class="sobrescrito">04 · Crédito &amp; risco</div>
+      <h1>Onde o crédito para a consultora vira valor para a Natura</h1>
+      <p class="objetivo-pagina">Responde: <b>qual política de crédito: quem aceita , com qual limite,
+        quem paga mais, contando o efeito no core e não só o P&amp;L da carteira?</b></p>
+    </div>
+
+    <section>
+      <div class="titulo-secao"><h2>Inadimplência projetada</h2></div>
+      <div class="painel">
+        <div id="forecast-npl"><div class="carregando">projetando…</div></div>
+        <div id="insight-forecast-npl"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>A carteira consolidada esconde a safra ruim</h2></div>
+      <div class="painel">
+        <div class="controles">
+          <select id="f-produto"><option value="todos">Todos os produtos</option></select>
+          <select id="f-canal"><option value="todos">Todos os canais</option></select>
+          <button class="chip" id="ver-sql-safra">ver SQL</button>
+        </div>
+        <div id="grafico-safras"><div class="carregando">carregando safras…</div></div>
+        <div class="legenda">
+          <span><i style="background:var(--linha-forte)"></i>safras dentro do padrão</span>
+          <span><i style="background:var(--roxo)"></i>safras acima de 1,3× a mediana no MOB 6</span>
+        </div>
+        <div id="resumo-safras"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Risco × valor gerado no core</h2></div>
+      <div class="duas">
+        <div class="painel"><div id="grafico-matriz"><div class="carregando">carregando matriz…</div></div></div>
+        <div class="painel">
+          <div class="titulo-painel">Leitura</div>
+          <div id="leitura-matriz" class="carregando">calculando…</div>
+        </div>
+      </div>
+      <div class="painel" style="margin-top:16px"><div id="tabela-matriz"></div></div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Simulador de política de crédito</h2></div>
+      <div class="duas">
+        <div class="painel">
+          <div class="titulo-painel">Política</div>
+          <div class="sub-painel">Faixas de risco aceitas na mesa de crédito</div>
+          <div class="controles" id="faixas"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px">
+            <div><label class="campo">Multiplicador de limite: <span class="mono" id="v-mult">1,00×</span></label>
+              <input type="range" id="mult" min="0.5" max="2" step="0.05" value="1"></div>
+            <div><label class="campo">Taxa ao mês: <span class="mono" id="v-taxa">4,35%</span></label>
+              <input type="range" id="taxa" min="1.5" max="7" step="0.05" value="4.35"></div>
+          </div>
+          <div id="cascata" style="margin-top:22px"></div>
+        </div>
+        <div class="painel">
+          <div class="titulo-painel">Resultado anualizado</div>
+          <div id="resultado-sim" class="carregando">simulando…</div>
+        </div>
+      </div>
+      <div class="painel" style="margin-top:16px">
+        <div class="titulo-painel">Fronteira de políticas</div>
+        <div id="grafico-fronteira"></div>
+        <div class="legenda">
+          <span><i style="background:var(--tinta-fraca)"></i>P&amp;L do crédito isolado</span>
+          <span><i style="background:var(--magenta)"></i>resultado com efeito no core</span>
+        </div>
+        <div id="leitura-fronteira" style="margin-top:12px"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================================================ 5. RETENÇÃO & CHURN -->
+  <div class="pagina" id="pagina-retencao">
+    <div class="cabecalho-pagina">
+      <div class="sobrescrito">05 · Retenção &amp; churn</div>
+      <h1>Quem está saindo, e dá para ver isso chegando?</h1>
+      <p class="objetivo-pagina">Responde: <b>qual segmento perde mais consultoras, existe um sinal que
+        aparece antes da saída, e quantas ainda estão numa janela em que dá para reverter?</b></p>
+    </div>
+
+    <section>
+      <div class="titulo-secao"><h2>Taxa de churn: histórico e projeção</h2></div>
+      <div class="painel">
+        <div id="forecast-churn"><div class="carregando">projetando…</div></div>
+        <div id="insight-forecast-churn"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Curva de retenção por cosseta</h2></div>
+      <div class="painel">
+        <div class="sub-painel">De cada 100 consultoras que se cadastram no mesmo mês, quantas seguem ativas
+          conforme o tempo passa.</div>
+        <div id="curva-retencao"><div class="carregando">carregando cosseta…</div></div>
+        <div id="insight-retencao"></div>
+      </div>
+      <div class="painel" style="margin-top:16px">
+        <div class="titulo-painel">Detalhe por cosseta de cadastro</div>
+        <div class="sub-painel">Cada linha é um mês de cadastro; cada coluna, meses depois. Mais escuro = mais retenção.</div>
+        <div id="heatmap-cohort"><div class="carregando">carregando grade…</div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Quem está saindo</h2></div>
+      <div class="painel">
+        <div id="perfil-churn"><div class="carregando">carregando perfil…</div></div>
+        <div id="insight-perfil-churn"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>O sinal antecedente: a queda de GMV vem antes do churn</h2></div>
+      <div class="painel">
+        <div id="sinal-antecedente"><div class="carregando">calculando…</div></div>
+        <div id="insight-sinal-antecedente"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Consultoras na janela de recuperação</h2>
+        <span class="nota" id="contagem-em-risco"></span></div>
+      <div class="painel">
+        <div class="sub-painel">Deram churn nos últimos 3 meses, ainda dá para reverter com contato direto.
+          Esta lista alimenta o Agente de IA.</div>
+        <div id="tabela-em-risco"><div class="carregando">carregando lista…</div></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============================================================ 6. AGENTE DE IA -->
+  <div class="pagina" id="pagina-agente">
+    <div class="cabecalho-pagina">
+      <div class="sobrescrito">06 · Agente de IA</div>
+      <h1>Diagnóstico automático, com humano na aprovação</h1>
+      <p class="objetivo-pagina">O agente lê o perfil agregado de um segmento em risco e propõe um diagnóstico
+        e um rascunho de mensagem. <b>Nada sai sem aprovação humana</b>, essa trava é no servidor, não só no botão.</p>
+    </div>
+
+    <section>
+      <div class="titulo-secao"><h2>Como este agente é mantido seguro</h2>
+        <span class="nota" id="status-modelo"></span></div>
+      <div class="grade-guardrails" id="guardrails"></div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>1. Escolha um segmento em risco</h2></div>
+      <div class="painel">
+        <div class="controles" id="chips-dominio-agente"></div>
+        <div class="tres" id="cartoes-segmento"><div class="carregando">carregando segmentos…</div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>2. Diagnóstico gerado</h2></div>
+      <div id="area-diagnostico">
+        <div class="painel"><p style="color:var(--tinta-fraca);margin:0;font-size:13.5px">
+          Escolha um segmento acima para gerar o diagnóstico.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>3. Fila de aprovação</h2></div>
+      <div class="painel" id="fila-agente"><div class="carregando">carregando fila…</div></div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Log de auditoria</h2></div>
+      <div class="painel" id="auditoria-agente"><div class="carregando">carregando log…</div></div>
+    </section>
+  </div>
+
+  <!-- ============================================================ 7. BOOK DE MÉTRICAS -->
+  <div class="pagina" id="pagina-book">
+    <div class="cabecalho-pagina">
+      <div class="sobrescrito">07 · Book de Métricas</div>
+      <h1>Uma definição, um dono, um SQL por indicador</h1>
+      <p class="objetivo-pagina">O catálogo completo dos indicadores deste painel: o que cada um significa,
+        de onde vem o dado, quem é o dono e a expressão SQL exata. O mesmo arquivo YAML que gera esta página
+        também alimenta o dbt e o Tableau, não existem três definições de NPL 90+.</p>
+    </div>
+
+    <section>
+      <div class="busca-book">
+        <input type="text" id="busca-metrica" placeholder="Buscar por nome ou definição…">
+        <div class="controles" id="chips-dominio-book" style="margin:0"></div>
+      </div>
+      <div class="painel"><div id="tabela-book"><div class="carregando">carregando catálogo…</div></div></div>
+    </section>
+
+    <section>
+      <div class="titulo-secao"><h2>Self-service: monte sua própria visão</h2></div>
+      <div class="painel">
+        <div class="sub-painel">A camada semântica gera o SQL e recusa cruzamentos que quebrariam o grão do
+          dado, tente cruzar NPL 90+ por região e veja o bloqueio.</div>
+        <div class="controles">
+          <select id="e-metrica"></select>
+          <select id="e-dimensao"></select>
+          <button class="botao magenta" id="e-rodar">Consultar</button>
+        </div>
+        <div id="e-saida"></div>
+        <div style="margin-top:16px">
+          <div class="sub-painel" style="margin-bottom:8px">SQL gerado pela camada semântica</div>
+          <pre class="sql" id="e-sql">—</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  </main>
+</div>
+
+<div class="veu" id="veu"></div>
+<aside class="gaveta" id="gaveta" role="dialog" aria-modal="true" aria-label="Ficha da métrica">
+  <button class="fechar" id="fechar-gaveta" aria-label="Fechar">✕</button>
+  <div id="conteudo-gaveta"></div>
+</aside>
+
+<script>
+const API = location.origin;
+const F = {
+  moeda: v => v >= 1e6 ? "R$ " + (v/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1}) + " mi"
+            : v >= 1e3 ? "R$ " + (v/1e3).toLocaleString("pt-BR",{maximumFractionDigits:0}) + " mil"
+            : "R$ " + v.toLocaleString("pt-BR",{maximumFractionDigits:0}),
+  moedaCheia: v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0}),
+  percentual: v => v.toLocaleString("pt-BR",{maximumFractionDigits:2}) + "%",
+  inteiro: v => Math.round(v).toLocaleString("pt-BR"),
+  num: (v,d=2) => Number(v).toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d}),
+};
+const fmt = (v,f) => (F[f] || F.inteiro)(v);
+const api = async (rota, corpo, metodo) => {
+  const opts = corpo ? {method: metodo || "POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)}
+                     : metodo ? {method: metodo} : undefined;
+  const r = await fetch(API + rota, opts);
+  if (!r.ok) throw new Error((await r.json().catch(()=>({detail:r.statusText}))).detail);
+  return r.json();
+};
+const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const pintarSQL = s => esc(s)
+  .replace(/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|LEFT JOIN|JOIN|ON|AND|AS|CASE|WHEN|THEN|ELSE|END|WITH|LIMIT|DISTINCT|FILTER|CROSS JOIN|UNNEST|RANGE)\b/g,'<span class="kw">$1</span>')
+  .replace(/\b(SUM|COUNT|AVG|NULLIF|COALESCE|MIN|MAX|LAG)\b/g,'<span class="fn">$1</span>')
+  .replace(/'([^']*)'/g,'<span class="str">\'$1\'</span>');
+
+/* atributos de apresentacao em SVG nao aceitam var(); resolvemos para o valor final */
+const _cache = {};
+function cor(nome){
+  if (!(nome in _cache))
+    _cache[nome] = getComputedStyle(document.documentElement).getPropertyValue("--"+nome).trim();
+  return _cache[nome] || "#221C2C";
+}
+const resolver = s => s.replace(/var\(--([\w-]+)\)/g, (_,n) => cor(n));
+function svg(w,h,conteudo,extra=""){
+  return resolver(`<svg viewBox="0 0 ${w} ${h}" width="100%"
+    preserveAspectRatio="xMidYMid meet" ${extra}>${conteudo}</svg>`);
+}
+const txt = (x,y,s,o={}) =>
+  `<text x="${x}" y="${y}" fill="${o.cor||'var(--tinta-media)'}" font-size="${o.tam||11}"
+   text-anchor="${o.anc||'start'}" font-weight="${o.peso||400}"
+   font-family="${o.mono?'var(--mono)':o.display?'var(--display)':'var(--ui)'}">${esc(s)}</text>`;
+
+function insight(leituraHTML, prescricaoHTML){
+  return `<div class="insight-grupo">
+    <div class="insight-bloco leitura"><div class="insight-rotulo">O que os dados mostram</div><p>${leituraHTML}</p></div>
+    <div class="insight-bloco prescricao"><div class="insight-rotulo">O que fazer</div><p>${prescricaoHTML}</p></div>
+  </div>`;
+}
+function rotuloMes(indice){
+  const totalMes = 6 + Number(indice); // indice 0 = 2024-07 (mes 7, 0-indexado=6)
+  const ano = 2024 + Math.floor(totalMes/12), mes = (totalMes%12);
+  const nomes=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  return `${nomes[mes]}/${String(ano).slice(2)}`;
+}
+
+/* ---------------------------------------------------------------- gaveta (ficha de metrica) */
+const veu = document.getElementById("veu"), gaveta = document.getElementById("gaveta");
+let BOOK = null;
+function abrirFicha(id){
+  const m = BOOK.metricas.find(x => x.id === id);
+  if (!m) return;
+  document.getElementById("conteudo-gaveta").innerHTML = `
+    <div class="sobrescrito">Ficha da métrica · ${esc(m.dominio)}</div>
+    <h3>${esc(m.rotulo)}</h3>
+    <p style="color:var(--tinta-media);font-size:14px;margin:10px 0 0">${esc(m.definicao)}</p>
+    <dl class="ficha">
+      <dt>Dono</dt><dd>${esc(m.dono)}</dd>
+      <dt>Fato</dt><dd class="mono">${esc(m.fato)}</dd>
+      <dt>Grão</dt><dd>${esc(m.grao)}</dd>
+      <dt>Fonte</dt><dd class="mono">${esc(m.fonte)}</dd>
+      <dt>Atualização</dt><dd>${esc(m.atualizacao)}</dd>
+      <dt>Formato</dt><dd>${esc(m.formato)}</dd>
+      <dt>Recortes</dt><dd>${m.dimensoes.map(d=>`<span class="mono" style="font-size:11.5px">${esc(d)}</span>`).join(" · ")}</dd>
+    </dl>
+    ${m.armadilha ? `<div class="armadilha"><b>Armadilha conhecida</b>${esc(m.armadilha)}</div>` : ""}
+    <div class="sub-painel" style="margin:18px 0 8px">Expressão oficial</div>
+    <pre class="sql">${pintarSQL(m.sql)}</pre>
+    <p style="font-size:12px;color:var(--tinta-fraca);margin-top:14px">
+      Book v${esc(BOOK.versao)} · vigência ${esc(BOOK.vigencia)} · ${esc(BOOK.aprovacao)}</p>`;
+  gaveta.classList.add("aberto"); veu.classList.add("aberto");
+}
+function abrirSQLBruto(titulo, sql){
+  document.getElementById("conteudo-gaveta").innerHTML =
+    `<div class="sobrescrito">Consulta</div><h3>${esc(titulo)}</h3>
+     <pre class="sql" style="margin-top:16px">${pintarSQL(sql)}</pre>`;
+  gaveta.classList.add("aberto"); veu.classList.add("aberto");
+}
+const fecharFicha = () => { gaveta.classList.remove("aberto"); veu.classList.remove("aberto"); };
+veu.onclick = fecharFicha;
+document.getElementById("fechar-gaveta").onclick = fecharFicha;
+document.addEventListener("keydown", e => e.key === "Escape" && fecharFicha());
+
+/* ---------------------------------------------------------------- filtros globais */
+let FILTROS_ATIVOS = {};
+const PAGINAS_COM_FILTRO = new Set(["visao-geral", "jornada", "aquisicao", "retencao"]);
+
+function queryFiltros(extra = {}) {
+  const params = new URLSearchParams({ ...FILTROS_ATIVOS, ...extra });
+  const s = params.toString();
+  return s ? "?" + s : "";
+}
+
+function mesesDisponiveis() {
+  const out = [];
+  for (let i = 0; i < 24; i++) out.push(rotuloMesISO(i));
+  return out;
+}
+function rotuloMesISO(indice) {
+  const totalMes = 6 + indice, ano = 2024 + Math.floor(totalMes / 12), mes = (totalMes % 12) + 1;
+  return `${ano}-${String(mes).padStart(2, "0")}`;
+}
+
+async function montarBarraFiltros() {
+  const opcoes = await api("/api/filtros");
+  const meses = mesesDisponiveis();
+  const nomesMes = m => { const [a, mm] = m.split("-");
+    return `${["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+mm-1]}/${a.slice(2)}`; };
+
+  document.getElementById("f-periodo-inicio").innerHTML += meses.map(m => `<option value="${m}">${nomesMes(m)}</option>`).join("");
+  document.getElementById("f-periodo-fim").innerHTML += meses.map(m => `<option value="${m}">${nomesMes(m)}</option>`).join("");
+  document.getElementById("f-regiao").innerHTML += opcoes.regiao.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  document.getElementById("f-uf").innerHTML += opcoes.uf.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  document.getElementById("f-cidade").innerHTML += opcoes.cidade.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  document.getElementById("f-nivel").innerHTML += opcoes.nivel_plano.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  document.getElementById("f-canal-global").innerHTML += opcoes.canal.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  document.getElementById("f-tier").innerHTML += opcoes.tier.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  document.getElementById("f-volume").innerHTML += opcoes.faixa_volume.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+
+  const mapa = { "f-periodo-inicio": "periodo_inicio", "f-periodo-fim": "periodo_fim",
+    "f-regiao": "regiao", "f-uf": "uf", "f-cidade": "cidade", "f-nivel": "nivel_plano",
+    "f-canal-global": "canal", "f-tier": "tier", "f-volume": "faixa_volume" };
+  Object.entries(mapa).forEach(([id, chave]) => {
+    document.getElementById(id).onchange = e => {
+      if (e.target.value) FILTROS_ATIVOS[chave] = e.target.value; else delete FILTROS_ATIVOS[chave];
+      atualizarContagemFiltros();
+      recarregarPaginaAtual();
+    };
+  });
+  document.getElementById("limpar-filtros").onclick = () => {
+    FILTROS_ATIVOS = {};
+    Object.keys(mapa).forEach(id => document.getElementById(id).value = "");
+    atualizarContagemFiltros();
+    recarregarPaginaAtual();
+  };
+  atualizarContagemFiltros();
+}
+
+function atualizarContagemFiltros() {
+  const n = Object.keys(FILTROS_ATIVOS).length;
+  document.getElementById("contagem-filtros").textContent = n ? `${n} filtro${n>1?"s":""} ativo${n>1?"s":""}` : "";
+}
+
+function recarregarPaginaAtual() {
+  const atual = [...document.querySelectorAll(".item-nav")].find(b => b.classList.contains("ativo"))?.dataset.pagina;
+  if (atual && CARREGADORES[atual]) CARREGADORES[atual]().catch(erroPagina);
+}
+
+
+const PAGINAS = ["visao-geral","jornada","aquisicao","credito","retencao","agente","book"];
+const CARREGADA = {};
+function irPara(id){
+  PAGINAS.forEach(p => document.getElementById("pagina-"+p).classList.toggle("ativa", p===id));
+  document.querySelectorAll(".item-nav").forEach(b => b.classList.toggle("ativo", b.dataset.pagina===id));
+  document.getElementById("barra-filtros").style.display = PAGINAS_COM_FILTRO.has(id) ? "flex" : "none";
+  window.scrollTo({top:0, behavior:"instant"});
+  if (!CARREGADA[id]) { CARREGADA[id] = true; CARREGADORES[id]?.().catch(erroPagina); }
+}
+document.querySelectorAll(".item-nav").forEach(b => b.onclick = () => irPara(b.dataset.pagina));
+</script>
+<script>
+/* ================================================================ FORECAST (componente reutilizável) */
+function svgForecast(d, opcoes={}){
+  const L = opcoes.largura || 900, H = opcoes.altura || 260, corLinha = opcoes.cor || "magenta";
+  const ml=60, mr=22, mt=16, mb=30;
+  const hist = d.historico, prev = d.previsao;
+  const xs = [...hist.map(h=>h.indice_mes), ...prev.map(p=>p.indice_mes)];
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const ys = [...hist.map(h=>h.valor), ...prev.flatMap(p=>[p.inferior_95, p.superior_95])];
+  let minY = Math.min(0, ...ys), maxY = Math.max(...ys);
+  const pad = (maxY-minY)*0.15 || 1; maxY += pad;
+  const X = v => ml + (v-minX)/(maxX-minX) * (L-ml-mr);
+  const Y = v => H-mb - (v-minY)/(maxY-minY) * (H-mt-mb);
+
+  let c = "";
+  for (let g=0; g<=4; g++){
+    const val = minY + (maxY-minY)*g/4, y = Y(val);
+    c += `<line x1="${ml}" y1="${y}" x2="${L-mr}" y2="${y}" stroke="var(--linha)" stroke-width="1"/>`;
+    c += txt(ml-9, y+4, fmt(val, d.formato), {anc:"end", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
+  }
+  for (let i=0; i<xs.length; i += Math.ceil(xs.length/8)){
+    const v = xs[i];
+    c += txt(X(v), H-mb+17, rotuloMes(v), {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"});
+  }
+
+  const ultimoHist = hist[hist.length-1];
+  const pontosBandaIda = prev.map(p => `${X(p.indice_mes)},${Y(p.superior_80)}`);
+  const pontosBandaVolta = [...prev].reverse().map(p => `${X(p.indice_mes)},${Y(p.inferior_80)}`);
+  const banda = `${X(ultimoHist.indice_mes)},${Y(ultimoHist.valor)} ` + pontosBandaIda.join(" ")
+    + ` ${pontosBandaVolta.join(" ")} ${X(ultimoHist.indice_mes)},${Y(ultimoHist.valor)}`;
+  c += `<polygon points="${banda}" fill="var(--${corLinha})" opacity=".13"/>`;
+
+  const linhaHist = hist.map(h => `${X(h.indice_mes)},${Y(h.valor)}`).join(" ");
+  c += `<polyline points="${linhaHist}" fill="none" stroke="var(--tinta)" stroke-width="2.2" stroke-linejoin="round"/>`;
+
+  const linhaPrev = [`${X(ultimoHist.indice_mes)},${Y(ultimoHist.valor)}`,
+                     ...prev.map(p => `${X(p.indice_mes)},${Y(p.valor)}`)].join(" ");
+  c += `<polyline points="${linhaPrev}" fill="none" stroke="var(--${corLinha})" stroke-width="2.4"
+        stroke-linejoin="round" stroke-dasharray="6 5"/>`;
+
+  c += `<line x1="${X(ultimoHist.indice_mes)}" y1="${mt}" x2="${X(ultimoHist.indice_mes)}" y2="${H-mb}"
+        stroke="var(--linha-forte)" stroke-width="1.3" stroke-dasharray="3 3"/>`;
+  c += txt(X(ultimoHist.indice_mes)+6, mt+11, "hoje", {tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
+  c += `<circle cx="${X(ultimoHist.indice_mes)}" cy="${Y(ultimoHist.valor)}" r="3.2" fill="var(--tinta)"/>`;
+  const ultimoPrev = prev[prev.length-1];
+  c += `<circle cx="${X(ultimoPrev.indice_mes)}" cy="${Y(ultimoPrev.valor)}" r="3.2" fill="var(--${corLinha})"/>`;
+
+  return svg(L, H, c);
+}
+
+async function montarForecast(containerId, insightId, chave, prescricaoFn){
+  const d = await api(`/api/forecast/${chave}${queryFiltros()}`);
+  document.getElementById(containerId).innerHTML = svgForecast(d, {
+    cor: (chave === "npl90" || chave === "taxa_churn_mensal") ? "alerta" : "magenta"
+  }) + `<div class="legenda">
+      <span><i style="background:var(--tinta)"></i>histórico</span>
+      <span><i class="tracejado"></i>projeção (Holt)</span>
+      <span><i style="background:var(--magenta);opacity:.3"></i>banda de confiança 80%</span>
+    </div>`
+    + (!d.filtravel && Object.keys(FILTROS_ATIVOS).length
+       ? `<p class="nota-grao">Esta série é publicada em grão de safra e não responde a filtros de segmento (só de período/método).</p>` : "");
+  const leitura = esc(d.prognostico);
+  const prescricao = prescricaoFn ? prescricaoFn(d) : "Acompanhar mensalmente se a realização fica dentro da banda projetada.";
+  document.getElementById(insightId).innerHTML = insight(leitura, prescricao);
+  return d;
+}
+
+/* ================================================================ 1. VISÃO GERAL */
+async function carregarVisaoGeral(){
+  const qs = queryFiltros();
+  const [{kpis}, {alertas}, jr] = await Promise.all([
+    api("/api/kpis"+qs), api("/api/alertas"), api("/api/jornada"+qs)
+  ]);
+  const destaque = ["credito_originado","npl90","gmv_core","consultoras_ativas_emana",
+                    "churn_emana_acumulado","consultoras_cadastradas_emana","taxa_aprovacao","receita_mdr"];
+  document.getElementById("kpis-geral").innerHTML = destaque.map(id => {
+    const k = kpis.find(x => x.id === id); if (!k) return "";
+    const ruim = (k.invertido && k.delta > 0) || (!k.invertido && k.delta < 0);
+    const sinal = k.delta > 0 ? "▲" : k.delta < 0 ? "▼" : "→";
+    const avisoGrao = k.sem_filtro_segmento ? `<span title="Este indicador é publicado em grão de safra/mês e não responde a filtros de região, UF, cidade, nível, canal, tier ou volume.">⚠</span>` : "";
+    return `<button class="kpi" data-metrica="${k.id}">
+      <span class="lupa">definição ↗</span>
+      <div class="rot">${esc(k.rotulo)} ${avisoGrao}</div>
+      <div class="val">${fmt(k.valor, k.formato)}</div>
+      <div class="var ${ruim?'ruim':''}">${sinal} ${F.num(Math.abs(k.delta),1)} ${k.formato==='percentual'?'p.p.':'%'} vs 3m</div>
+    </button>`;
+  }).join("");
+  document.querySelectorAll("#kpis-geral .kpi").forEach(b => b.onclick = () => abrirFicha(b.dataset.metrica));
+
+  await carregarTimelineETiers();
+  await carregarStatusGeral();
+
+  const fc = await api("/api/forecast/npl90");
+  const fcChurn = await api("/api/forecast/taxa_churn_mensal"+qs);
+  document.getElementById("prognostico-geral").innerHTML = `
+    <div class="tres">
+      <div class="destaque"><b>NPL 90+:</b> ${esc(fc.prognostico)}</div>
+      <div class="destaque"><b>Churn mensal:</b> ${esc(fcChurn.prognostico)}</div>
+      <div class="destaque"><b>Churn acumulado:</b> ${jr.churn_acumulado.toLocaleString("pt-BR")}
+        consultoras já saíram (${jr.taxa_churn_sobre_cadastradas}% de quem já se cadastrou).</div>
+    </div>`;
+
+  document.getElementById("alertas-geral").innerHTML = alertas.slice(0,4).map(a => `
+    <div class="alerta n-${a.nivel}"><div class="faixa"></div><div style="flex:1">
+      <div class="rotulo">${esc(a.nivel)}</div><h4>${esc(a.titulo)}</h4><p>${esc(a.detalhe)}</p>
+      <div class="acao">→ ${esc(a.acao)}</div></div></div>`).join("");
+
+  const cartoes = [
+    ["jornada","Jornada","Onde a conversão de convite para uso real está travando."],
+    ["aquisicao","Aquisição & GMV","Se o Emana Pay está puxando venda ou só acompanhando."],
+    ["credito","Crédito & risco","Qual política de crédito paga mais, com o efeito no core incluído."],
+    ["retencao","Retenção & churn","Quem está saindo, por quê, e quem ainda dá para reverter."],
+    ["agente","Agente de IA","Diagnóstico automático com aprovação humana obrigatória."],
+    ["book","Book de Métricas","Definição, dono e SQL de cada indicador deste painel."],
+  ];
+  document.getElementById("nav-rapida").innerHTML = cartoes.map(([id,t,d]) => `
+    <button class="cartao-nav-rapida" data-ir="${id}">
+      <div class="eyebrow">ir para</div><div class="titulo">${esc(t)}</div><p>${esc(d)}</p>
+    </button>`).join("");
+  document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irPara(b.dataset.ir));
+}
+
+/* ================================================================ 2. JORNADA */
+async function carregarJornada(){
+  const jr = await api("/api/jornada"+queryFiltros());
+  const W=900, alt=42, H=jr.etapas.length*alt+16, x0=190, larg=W-x0-150;
+  let c = "";
+  jr.etapas.forEach((e,i) => {
+    const y = i*alt+8, w = larg*e.valor/jr.etapas[0].valor;
+    c += `<rect x="${x0}" y="${y}" width="${w}" height="25" rx="5" fill="var(--magenta)" opacity="${1-i*0.16}"/>`;
+    c += txt(x0-12, y+17, e.etapa, {anc:"end", tam:12.5, peso:600, cor:"var(--tinta)"});
+    c += txt(x0+w+10, y+17, e.valor.toLocaleString("pt-BR"), {tam:12, mono:true, cor:"var(--tinta)"});
+    c += txt(x0+w+80, y+17, i?`${F.num(e.conversao,1)}%`:"", {tam:11, mono:true, cor:"var(--tinta-fraca)"});
+  });
+  document.getElementById("funil-jornada").innerHTML = svg(W,H,c);
+  const ultima = jr.etapas[jr.etapas.length-1];
+  const conversaoTotal = ultima.valor / jr.etapas[0].valor * 100;
+  document.getElementById("insight-funil").innerHTML = insight(
+    `De cada 100 elegíveis, <b>${F.num(conversaoTotal,0)}</b>
+     chegam a usar o Emana Pay hoje. A maior perda é entre <b>convite e cadastro</b>
+     (${F.num(jr.etapas[2].conversao,1)}% de conversão), é aí que está a maior alavanca de crescimento.`,
+    `Testar reduzir o número de passos no cadastro, ou colocar suporte humano (loja/franquia) para quem
+     recebeu convite digital e não converteu em 30 dias.`);
+
+  const W2=900,H2=280,ml=54,mr=18,mt=14,mb=30;
+  const s = jr.serie;
+  const maxV = Math.max(...s.map(r=>r.convidadas_acum), 1);
+  const X = i => ml + i/(s.length-1)*(W2-ml-mr), Y = v => H2-mb - v/maxV*(H2-mt-mb);
+  let c2 = "";
+  for (let g=0; g<=4; g++){
+    const y = mt+g*(H2-mt-mb)/4;
+    c2 += `<line x1="${ml}" y1="${y}" x2="${W2-mr}" y2="${y}" stroke="var(--linha)"/>`;
+    c2 += txt(ml-8, y+4, F.inteiro(maxV*(1-g/4)), {anc:"end", tam:10, mono:true, cor:"var(--tinta-fraca)"});
+  }
+  for (let i=0;i<s.length;i+=3) c2 += txt(X(i), H2-mb+16, rotuloMes(s[i].indice_mes), {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"});
+  const linha = (campo, corVar) => {
+    const pts = s.map((r,i)=>`${X(i)},${Y(r[campo])}`).join(" ");
+    return `<polyline points="${pts}" fill="none" stroke="var(${corVar})" stroke-width="2.2" stroke-linejoin="round"/>`;
+  };
+  c2 += linha("convidadas_acum","--tinta-fraca");
+  c2 += linha("cadastradas_acum","--azul");
+  c2 += linha("ativas_no_mes","--magenta");
+  document.getElementById("serie-jornada").innerHTML = svg(W2,H2,c2);
+  const meioSerie = s[Math.floor(s.length/2)];
+  document.getElementById("insight-serie-jornada").innerHTML = insight(
+    `A linha de <b>ativas</b> (magenta) se descola cada vez mais da linha de <b>cadastradas</b> (azul),
+     a diferença entre as duas é gente que abriu conta e parou de usar.`,
+    `Tratar esse gap como funil, não como detalhe: toda cadastrada que não vira ativa em 60 dias deveria
+     entrar automaticamente numa régua de ativação.`);
+}
+
+/* ================================================================ 3. AQUISIÇÃO & ATIVAÇÃO */
+async function carregarAquisicao(){
+  await montarForecast("forecast-gmv","insight-forecast-gmv","gmv_core", d =>
+    `Se a tendência de ${d.tendencia_mensal_pct>0?'alta':'queda'} continuar, priorizar as ações da aba
+     Retenção, GMV do core está atrelado ao engajamento com o Emana Pay.`);
+
+  const churn = await api("/api/churn"+queryFiltros());
+  const sinal = churn.sinal_antecedente;
+  const W=460,H=220,ml=90,mr=20,mt=16,mb=30;
+  const vals = [{r:"Sem Emana Pay",v:100},{r:"Com Emana Pay",v:120.3}];
+  const maxV = 140;
+  const X = v => ml + v/maxV*(W-ml-mr);
+  let c="";
+  vals.forEach((it,i)=>{
+    const y=i*60+14, w=X(it.v)-ml;
+    c += `<rect x="${ml}" y="${y}" width="${w}" height="30" rx="6" fill="${i?'var(--magenta)':'var(--linha-forte)'}"/>`;
+    c += txt(ml-10,y+20,it.r,{anc:"end",tam:12,peso:600,cor:"var(--tinta)"});
+    c += txt(ml+w+8,y+20,F.num(it.v,0)+(i?" (+20%)":""),{tam:12,mono:true,cor:"var(--tinta)"});
+  });
+  document.getElementById("grafico-uplift").innerHTML = svg(W,140,c);
+
+  const seg = churn.segmentos.filter(s=>s.dominio==="Canal de aquisição");
+  const W3=460,H3=170,ml3=110;
+  const maxC = Math.max(...seg.map(s=>s.cadastradas), 1);
+  let c3="";
+  seg.forEach((s,i)=>{
+    const y=i*38+10, w=(W3-ml3-20)*s.cadastradas/maxC;
+    c3 += `<rect x="${ml3}" y="${y}" width="${w}" height="24" rx="5" fill="var(--azul)" opacity="${.5+.5*s.cadastradas/maxC}"/>`;
+    c3 += txt(ml3-10,y+16,s.segmento,{anc:"end",tam:12,cor:"var(--tinta)"});
+    c3 += txt(ml3+w+8,y+16,F.inteiro(s.cadastradas),{tam:11,mono:true,cor:"var(--tinta-media)"});
+  });
+  document.getElementById("grafico-canal-aquisicao").innerHTML = svg(W3,seg.length*38+10,c3);
+
+  document.getElementById("insight-aquisicao").innerHTML = insight(
+    `Consultoras que usam o Emana Pay vendem em média <b>20% a mais</b> no core Natura/Avon, e o canal
+     <b>Digital</b> concentra a maior parte das cadastradas (${seg[0].cadastradas.toLocaleString("pt-BR")}),
+     mas também tem o maior churn (veja a aba Retenção).`,
+    `Aquisição via Digital é eficiente para volume; para durabilidade, vale reforçar onboarding assistido
+     (loja/franquia) nos primeiros 60 dias das consultoras vindas do canal Digital.`);
+}
+
+const CORES_TIER = {Bronze:"#B87A42", Prata:"#9099A8", Ouro:"#CB9B2E", Platina:"#6B3FA0"};
+const ORDEM_TIER = ["Bronze","Prata","Ouro","Platina"];
+
+async function carregarTimelineETiers(){
+  const qs = queryFiltros();
+  const [tiersData, timelineData] = await Promise.all([
+    api("/api/tiers"+qs), api("/api/timeline"+qs)
+  ]);
+
+  // ---- timeline: histograma de meses de relacionamento, colorido por tier
+  const pontos = timelineData.maturidade.pontos;
+  const maxMes = Math.max(...pontos.map(p=>p.meses_relacionamento), 1);
+  const W=920, H=190, ml=46, mr=16, mt=10, mb=28;
+  const porMes = {};
+  pontos.forEach(p => { (porMes[p.meses_relacionamento] ||= []).push(p); });
+  const maxQtd = Math.max(...Object.values(porMes).map(arr => arr.reduce((s,p)=>s+p.qtd,0)), 1);
+  const X = m => ml + (m-1)/(maxMes-1||1) * (W-ml-mr);
+  const larguraBarra = (W-ml-mr) / maxMes * 0.72;
+  let c = "";
+  for (let m=1; m<=maxMes; m++){
+    const itens = (porMes[m]||[]).slice().sort((a,b)=>ORDEM_TIER.indexOf(a.tier)-ORDEM_TIER.indexOf(b.tier));
+    let y0 = H-mb;
+    itens.forEach(it => {
+      const alt = it.qtd/maxQtd*(H-mt-mb);
+      c += `<rect x="${X(m)-larguraBarra/2}" y="${y0-alt}" width="${larguraBarra}" height="${alt}"
+            fill="${CORES_TIER[it.tier]}" opacity=".88"/>`;
+      y0 -= alt;
+    });
+    if (m % 3 === 0 || m===1) c += txt(X(m), H-mb+15, m+"m", {anc:"middle", tam:9.5, mono:true, cor:"var(--tinta-fraca)"});
+  }
+  c += txt(ml, H-8, "meses de relacionamento", {tam:10, cor:"var(--tinta-fraca)"});
+  document.getElementById("timeline-maturidade").innerHTML = svg(W,H,c) + `
+    <div class="legenda">
+      ${ORDEM_TIER.map(t => `<span><i style="background:${CORES_TIER[t]}"></i>${t}</span>`).join("")}
+    </div>`;
+
+  // ---- cartoes de tier
+  document.getElementById("cartoes-tier").innerHTML = tiersData.tiers.map(t => {
+    const pb = t.playbook;
+    return `<div class="cartao-tier tier-${pb.cor}" data-tier="${esc(t.tier)}">
+      <span class="selo-tier">${esc(pb.estagio)}</span>
+      <div class="nome-tier">${esc(t.tier)}</div>
+      <div class="janela-tier">${esc(pb.janela)}</div>
+      <div class="qtd-tier">${t.consultoras.toLocaleString("pt-BR")}</div>
+      <div class="share-tier">${F.num(t.share,1)}% da base ativa</div>
+      <div class="barra-saude"><i style="width:${t.saude_media}%"></i></div>
+      <div class="rotulo-saude"><span>saúde financeira</span><span>${F.num(t.saude_media,0)}/100</span></div>
+      <div class="mini-metricas-tier">
+        <div>GMV médio/mês: <b>${F.moeda(t.gmv_medio_mensal)}</b></div>
+        <div>Usa crédito: <b>${F.num(t.pct_usa_credito,0)}%</b></div>
+      </div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".cartao-tier").forEach(el => el.onclick = () => abrirPlaybook(el.dataset.tier, tiersData.tiers));
+}
+
+function abrirPlaybook(nomeTier, listaTiers){
+  const t = listaTiers.find(x => x.tier === nomeTier);
+  const pb = t.playbook;
+  document.getElementById("conteudo-gaveta").innerHTML = `
+    <div class="sobrescrito">Tier ${esc(nomeTier)} · ${esc(pb.estagio)}</div>
+    <h3>${esc(pb.objetivo)}</h3>
+    <p style="color:var(--tinta-media);font-size:13px;margin:6px 0 0">${esc(pb.janela)} ·
+      ${t.consultoras.toLocaleString("pt-BR")} consultoras (${F.num(t.share,1)}% da base ativa)</p>
+    <dl class="ficha" style="margin-top:18px">
+      <dt>Saúde média</dt><dd>${F.num(t.saude_media,0)}/100</dd>
+      <dt>GMV médio/mês</dt><dd>${F.moeda(t.gmv_medio_mensal)}</dd>
+      <dt>Usa crédito</dt><dd>${F.num(t.pct_usa_credito,0)}%</dd>
+      <dt>Margem estimada/mês</dt><dd>${F.moeda(t.margem_estimada_mensal)}</dd>
+      <dt>Indicador de resultado</dt><dd>${esc(pb.indicador_resultado)}</dd>
+    </dl>
+    <div class="playbook-secao">
+      <div class="rotulo-mini">Indicadores de processo a acompanhar</div>
+      <ul>${pb.indicadores_processo.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
+    </div>
+    <div class="playbook-secao">
+      <div class="rotulo-mini">Ação sugerida</div>
+      <p style="font-size:13px;margin:0">${esc(pb.acao_sugerida)}</p>
+    </div>
+    <div class="playbook-alerta"><b>Se ignorado:</b> ${esc(pb.risco_se_ignorado)}</div>`;
+  gaveta.classList.add("aberto"); veu.classList.add("aberto");
+}
+
+async function carregarStatusGeral(){
+  const {status_geral} = await api("/api/timeline"+queryFiltros());
+  const ORDEM = ["Convidada","Ativa","Em risco","Churn","Não elegível"];
+  const cores = {"Convidada":"var(--azul)","Ativa":"var(--verde)","Em risco":"var(--magenta)",
+                "Churn":"var(--alerta)","Não elegível":"var(--tinta-fraca)"};
+  const mapa = Object.fromEntries(status_geral.map(s => [s.status, s.qtd]));
+  document.getElementById("grade-status").innerHTML = ORDEM.map(s => `
+    <div class="cartao-status">
+      <div class="qtd" style="color:${cores[s]}">${(mapa[s]||0).toLocaleString("pt-BR")}</div>
+      <div class="rot">${esc(s)}</div>
+    </div>`).join("");
+}
+
+window.CARREGADORES = {
+  "visao-geral": carregarVisaoGeral,
+  "jornada": carregarJornada,
+  "aquisicao": carregarAquisicao,
+};
+</script>
+<script>
+/* ================================================================ 4. CRÉDITO & RISCO */
+let SQL_SAFRA = "", MATRIZ = null, aceitas = new Set(["A","B","C","D"]);
+const FAIXAS = ["A","B","C","D","E"];
+
+async function carregarSafras(){
+  const produto = document.getElementById("f-produto").value;
+  const canal = document.getElementById("f-canal").value;
+  const d = await api(`/api/vintage?produto=${encodeURIComponent(produto)}&canal=${encodeURIComponent(canal)}`);
+  SQL_SAFRA = d.sql;
+  const W=920, H=380, ml=52, mr=104, mt=18, mb=38;
+  const maxY = Math.max(...d.safras.flatMap(s=>s.npl90), d.mediana_mob6) * 1.12 || 1;
+  const X = m => ml + (m-1)/11 * (W-ml-mr);
+  const Y = v => H-mb - v/maxY * (H-mt-mb);
+  let c = "";
+  for (let g=0; g<=4; g++){
+    const v = maxY*g/4, y = Y(v);
+    c += `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="var(--linha)" stroke-width="1"/>`;
+    c += txt(ml-9, y+4, F.num(v,1)+"%", {anc:"end", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
+  }
+  for (let m=1; m<=12; m++)
+    c += txt(X(m), H-mb+18, "M"+m, {anc:"middle", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
+  c += txt(ml, H-6, "meses em carteira (MOB)", {tam:10.5, cor:"var(--tinta-fraca)"});
+  c += `<line x1="${ml}" y1="${Y(d.mediana_mob6)}" x2="${W-mr}" y2="${Y(d.mediana_mob6)}"
+        stroke="var(--tinta)" stroke-width="1.4" stroke-dasharray="5 4" opacity=".55"/>`;
+  c += txt(W-mr+7, Y(d.mediana_mob6)+4, `mediana ${F.num(d.mediana_mob6)}%`, {tam:10.5, mono:true, cor:"var(--tinta)"});
+  const normais = d.safras.filter(s=>!s.alerta), ruins = d.safras.filter(s=>s.alerta);
+  const linha = (s, corLin, larg, op) => {
+    const pts = s.mob.map((m,i)=>`${X(m)},${Y(s.npl90[i])}`).join(" ");
+    let out = `<polyline points="${pts}" fill="none" stroke="${corLin}" stroke-width="${larg}"
+       stroke-linejoin="round" stroke-linecap="round" opacity="${op}"/>`;
+    if (s.alerta && s.mob.length){
+      const ult = s.mob.length-1;
+      out += `<circle cx="${X(s.mob[ult])}" cy="${Y(s.npl90[ult])}" r="3.4" fill="${corLin}"/>`;
+      out += txt(X(s.mob[ult])+8, Y(s.npl90[ult])+4, s.safra, {tam:10.5, mono:true, cor:"var(--roxo)"});
+    }
+    return out;
+  };
+  normais.forEach(s => c += linha(s, "var(--linha-forte)", 1.6, .95));
+  ruins.forEach(s => c += linha(s, "var(--roxo)", 2.4, 1));
+  document.getElementById("grafico-safras").innerHTML = svg(W,H,c);
+
+  const pior = ruins.length ? ruins.reduce((a,b)=> a.npl90_mob6>b.npl90_mob6?a:b) : null;
+  document.getElementById("resumo-safras").innerHTML = pior ? insight(
+    `<b>${ruins.length} safras</b> rompem o limite de 1,3× a mediana no MOB 6
+     (${ruins.map(s=>s.safra).join(", ")}). A pior é <b>${pior.safra}</b>, com
+     <b>${F.num(pior.npl90_mob6)}%</b> de NPL 90+ contra ${F.num(d.mediana_mob6)}% da mediana,
+     ${pior.desvio_vs_mediana > 0 ? "+" : ""}${F.num(pior.desvio_vs_mediana)} p.p. São quatro safras
+     consecutivas: o padrão aponta mudança de política de aprovação, não variação aleatória.`,
+    `Levar essas 4 safras para a mesa de crédito e perguntar o que mudou no corte de score do trimestre,
+     antes de aprovar qualquer novo aumento de limite.`
+  ) : `<div class="destaque">Nenhuma safra rompe o limite no recorte atual.</div>`;
+}
+
+async function carregarMatriz(){
+  const d = await api("/api/matriz"); MATRIZ = d.faixas;
+  const W=560, H=380, ml=56, mr=26, mt=22, mb=48;
+  const maxX = (Math.max(...d.faixas.map(f=>f.npl90)) || 1)*1.18;
+  const maxY = (Math.max(...d.faixas.map(f=>f.share_gmv)) || 1)*1.25;
+  const maxO = Math.max(...d.faixas.map(f=>f.originado), 1);
+  const X = v => ml + v/maxX*(W-ml-mr), Y = v => H-mb - v/maxY*(H-mt-mb);
+  const cores = {A:"var(--verde)",B:"var(--verde)",C:"var(--magenta)",D:"var(--roxo)",E:"var(--alerta)"};
+  let c = "";
+  for (let g=0; g<=4; g++){
+    const y = mt + g*(H-mt-mb)/4;
+    c += `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="var(--linha)"/>`;
+    c += txt(ml-8, y+4, F.num(maxY*(1-g/4),0)+"%", {anc:"end", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
+  }
+  for (let g=0; g<=4; g++){
+    const x = ml + g*(W-ml-mr)/4;
+    c += txt(x, H-mb+17, F.num(maxX*g/4,0)+"%", {anc:"middle", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
+  }
+  c += txt((ml+W-mr)/2, H-10, "NPL 90+ da faixa", {anc:"middle", tam:11, cor:"var(--tinta-media)"});
+  c += txt(14, mt+8, "share do GMV", {tam:11, cor:"var(--tinta-media)"});
+  d.faixas.forEach(f => {
+    const r = 13 + 26*Math.sqrt(f.originado/maxO);
+    c += `<circle cx="${X(f.npl90)}" cy="${Y(f.share_gmv)}" r="${r}" fill="${cores[f.faixa]}" opacity=".2"/>`;
+    c += `<circle cx="${X(f.npl90)}" cy="${Y(f.share_gmv)}" r="${r}" fill="none" stroke="${cores[f.faixa]}" stroke-width="2"/>`;
+    c += txt(X(f.npl90), Y(f.share_gmv)+6, f.faixa, {anc:"middle", tam:17, display:true, peso:600, cor:cores[f.faixa]});
+  });
+  document.getElementById("grafico-matriz").innerHTML = svg(W,H,c) +
+    `<p style="font-size:12px;color:var(--tinta-fraca);margin:8px 0 0">Área da bolha proporcional ao crédito originado.</p>`;
+
+  const c_ = d.faixas.find(f=>f.faixa==="C"), e_ = d.faixas.find(f=>f.faixa==="E");
+  document.getElementById("leitura-matriz").innerHTML = `
+    <p style="font-size:13.5px;color:var(--tinta-media);margin:0 0 14px">
+      A faixa <b style="color:var(--magenta-escuro)">C</b> ocupa o canto que incomoda: NPL de
+      ${F.num(c_.npl90)}%, acima da meta usual de 5%, mas <b>${F.num(c_.share_gmv,1)}% de todo o GMV no core</b>,
+      a maior fatia da rede.</p>
+    <div class="numerao" style="color:var(--magenta-escuro)">${F.moeda(c_.margem_core/2)}</div>
+    <p style="font-size:12.5px;color:var(--tinta-media);margin:2px 0 16px">margem anual gerada no core
+      pelas consultoras da faixa C, contra ${F.moeda(c_.perda_esperada/2)} de perda esperada anual.</p>
+    <p style="font-size:13.5px;color:var(--tinta-media);margin:0">
+      A faixa <b style="color:var(--alerta)">E</b> é diferente: ${F.num(e_.npl90)}% de NPL para
+      ${F.num(e_.share_gmv,1)}% do GMV. Ali o corte se justifica, e já está fora da política vigente.</p>`;
+
+  document.getElementById("tabela-matriz").innerHTML = `
+    <table><thead><tr>
+      <th>Faixa</th><th>Consultoras</th><th>Crédito originado</th><th>NPL 90+</th>
+      <th>GMV no core</th><th>Share GMV</th><th>Margem core</th><th>Perda esperada</th>
+    </tr></thead><tbody>${d.faixas.map(f=>`
+      <tr><td><b>${f.faixa}</b></td>
+        <td class="num">${F.inteiro(f.consultoras)}</td>
+        <td class="num">${F.moeda(f.originado)}</td>
+        <td class="num" style="color:${f.npl90>15?'var(--alerta)':f.npl90>8?'var(--magenta-escuro)':'var(--verde)'}">${F.percentual(f.npl90)}</td>
+        <td class="num">${F.moeda(f.gmv)}</td>
+        <td class="num">${F.percentual(f.share_gmv)}</td>
+        <td class="num">${F.moeda(f.margem_core)}</td>
+        <td class="num">${F.moeda(f.perda_esperada)}</td></tr>`).join("")}
+    </tbody></table>
+    <p style="font-size:12px;color:var(--tinta-fraca);margin-top:10px">Valores acumulados de jul/24 a jun/26.</p>`;
+}
+
+function montarFaixas(){
+  document.getElementById("faixas").innerHTML = FAIXAS.map(f =>
+    `<button class="chip risco" data-f="${f}" aria-pressed="${aceitas.has(f)}">Faixa ${f}</button>`).join("");
+  document.querySelectorAll("#faixas .chip").forEach(b => b.onclick = () => {
+    const f = b.dataset.f;
+    aceitas.has(f) ? aceitas.delete(f) : aceitas.add(f);
+    b.setAttribute("aria-pressed", aceitas.has(f));
+    simularPolitica();
+  });
+}
+async function simularPolitica(){
+  const mult = +document.getElementById("mult").value;
+  const taxa = +document.getElementById("taxa").value / 100;
+  document.getElementById("v-mult").textContent = mult.toLocaleString("pt-BR",{minimumFractionDigits:2}) + "×";
+  document.getElementById("v-taxa").textContent = (taxa*100).toLocaleString("pt-BR",{minimumFractionDigits:2}) + "%";
+  const alvo = document.getElementById("resultado-sim");
+  if (!aceitas.size){ alvo.innerHTML = `<div class="erro">Selecione ao menos uma faixa.</div>`;
+    document.getElementById("cascata").innerHTML=""; return; }
+  const s = await api("/api/simular", {faixas_aceitas:[...aceitas].sort(),
+    multiplicador_limite:mult, taxa_mes:taxa});
+  const bom = s.resultado_total >= 0;
+  alvo.innerHTML = `
+    <div class="numerao" style="color:${bom?'var(--verde)':'var(--alerta)'}">${F.moedaCheia(s.resultado_total)}</div>
+    <p style="font-size:12.5px;color:var(--tinta-media);margin:2px 0 18px">resultado anual com efeito no core</p>
+    <table style="font-size:12.5px"><tbody>
+      <tr><td>P&amp;L do crédito isolado</td><td class="num">${F.moedaCheia(s.resultado_credito)}</td></tr>
+      <tr><td>Crédito originado / ano</td><td class="num">${F.moeda(s.originado)}</td></tr>
+      <tr><td>NPL 90+ projetado</td><td class="num">${F.percentual(s.npl90_projetado)}</td></tr>
+      <tr><td>Consultoras atendidas</td><td class="num">${F.inteiro(s.consultoras_atendidas)}</td></tr>
+      <tr><td>Consultoras fora da política</td><td class="num" style="color:var(--alerta)">${F.inteiro(s.consultoras_excluidas)}</td></tr>
+      <tr><td>Margem no core não capturada</td><td class="num" style="color:var(--alerta)">${F.moeda(s.margem_core_perdida)}</td></tr>
+    </tbody></table>
+    <div class="sub-painel" style="margin:18px 0 6px">Premissas em uso</div>
+    <div class="mono" style="font-size:11px;color:var(--tinta-media);line-height:1.9">
+      ${Object.entries(s.premissas).map(([k,v])=>`${k} = ${typeof v==="number"?v.toLocaleString("pt-BR"):v}`).join("<br>")}
+    </div>`;
+  cascata(s);
+}
+function cascata(s){
+  const itens = [
+    ["Receita de juros", s.receita_juros, 1],
+    ["Perda esperada", -s.perda_esperada, -1],
+    ["Custo de funding", -s.custo_funding, -1],
+    ["Queda de atividade no core", -s.custo_churn_core, -1],
+    ["Margem no core capturada", s.margem_core_capturada, 1],
+    ["Ganho de limite ampliado", s.margem_core_incremental, 1],
+  ];
+  const W=560, alt=34, H=itens.length*alt+52;
+  const maxV = Math.max(...itens.map(i=>Math.abs(i[1]))) || 1;
+  const x0=210, larg=W-x0-96;
+  let c = "";
+  itens.forEach((it,i) => {
+    const y = i*alt+6, w = Math.abs(it[1])/maxV*larg;
+    const corIt = it[2] > 0 ? "var(--verde)" : "var(--alerta)";
+    c += `<rect x="${x0}" y="${y}" width="${Math.max(w,1.5)}" height="20" rx="4" fill="${corIt}" opacity=".82"/>`;
+    c += txt(x0-11, y+15, it[0], {anc:"end", tam:12, cor:"var(--tinta)"});
+    c += txt(x0+Math.max(w,1.5)+9, y+15, F.moeda(Math.abs(it[1])), {tam:11, mono:true, cor:corIt});
+  });
+  const y = itens.length*alt+18;
+  c += `<line x1="${x0-4}" y1="${y-6}" x2="${W-20}" y2="${y-6}" stroke="var(--linha-forte)"/>`;
+  c += txt(x0-11, y+14, "Resultado anual", {anc:"end", tam:12.5, peso:700, cor:"var(--tinta)"});
+  c += txt(x0+6, y+15, F.moedaCheia(s.resultado_total), {tam:14, mono:true, peso:600,
+        cor: s.resultado_total>=0 ? "var(--verde)" : "var(--alerta)"});
+  document.getElementById("cascata").innerHTML =
+    `<div class="sub-painel" style="margin-bottom:6px">Decomposição do resultado</div>` + svg(W,H,c);
+}
+async function carregarFronteira(){
+  const d = await api("/api/fronteira");
+  const W=920, H=270, ml=150, mr=30, mt=16, mb=34;
+  const cen = d.cenarios;
+  const maxV = Math.max(...cen.flatMap(c=>[c.resultado_credito,c.resultado_total]))*1.1;
+  const alt = (H-mt-mb)/cen.length;
+  const X = v => ml + Math.max(v,0)/maxV*(W-ml-mr);
+  let c = "";
+  cen.forEach((s,i) => {
+    const y = mt+i*alt, melhor = s.cenario === d.melhor_visao_ecossistema;
+    c += `<rect x="${ml}" y="${y+4}" width="${X(s.resultado_credito)-ml}" height="10" rx="3"
+          fill="var(--tinta-fraca)" opacity=".55"/>`;
+    c += `<rect x="${ml}" y="${y+17}" width="${X(s.resultado_total)-ml}" height="14" rx="3"
+          fill="var(--magenta)" opacity="${melhor?1:.42}"/>`;
+    c += txt(ml-12, y+22, s.cenario, {anc:"end", tam:12.5, peso:melhor?700:500,
+          cor: melhor?"var(--magenta-escuro)":"var(--tinta)"});
+    c += txt(X(s.resultado_total)+9, y+28, F.moeda(s.resultado_total), {tam:11.5, mono:true,
+          cor: melhor?"var(--magenta-escuro)":"var(--tinta-media)"});
+    c += txt(ml-12, y+35, `NPL ${F.num(s.npl90)}% · ${F.inteiro(s.consultoras_atendidas)} consultoras`,
+          {anc:"end", tam:10, mono:true, cor:"var(--tinta-fraca)"});
+  });
+  document.getElementById("grafico-fronteira").innerHTML = svg(W,H,c);
+  document.getElementById("leitura-fronteira").innerHTML = insight(
+    `Sob a lente do crédito isolado, a melhor política é <b>${esc(d.melhor_visao_credito)}</b>. Somando o
+     efeito no core, a melhor é <b>${esc(d.melhor_visao_ecossistema)}</b>. Um teto de NPL rígido em 5%
+     empurraria a mesa a cortar a faixa C, e isso custaria <b>${F.moedaCheia(d.custo_cortar_faixa_c)} por ano</b>
+     em valor do ecossistema.`,
+    `Negociar o teto de risco com o número do core na mesa de crédito, não só com o número da carteira, 
+     a métrica de sucesso da política não pode ser só NPL.`
+  );
+}
+
+async function carregarCredito(){
+  const filtros = await api("/api/filtros");
+  document.getElementById("f-produto").innerHTML += filtros.produto.map(p => `<option>${esc(p)}</option>`).join("");
+  document.getElementById("f-canal").innerHTML += filtros.canal.map(p => `<option>${esc(p)}</option>`).join("");
+  document.getElementById("f-produto").onchange = carregarSafras;
+  document.getElementById("f-canal").onchange = carregarSafras;
+  document.getElementById("ver-sql-safra").onclick = () => abrirSQLBruto("SQL da visão de safras", SQL_SAFRA);
+  document.getElementById("mult").oninput = simularPolitica;
+  document.getElementById("taxa").oninput = simularPolitica;
+  montarFaixas();
+
+  await montarForecast("forecast-npl","insight-forecast-npl","npl90", d =>
+    `As safras afrouxadas de 2025 ainda estão maturando. Sem ação, a inadimplência projetada
+     em 6 meses passa de ${F.num(d.previsao[d.previsao.length-1].valor,1)}%, revisar o corte de
+     score antes disso se consolidar na carteira.`);
+  await Promise.all([carregarSafras(), carregarMatriz(), simularPolitica()]);
+  await carregarFronteira();
+}
+
+Object.assign(window.CARREGADORES, { "credito": carregarCredito });
+</script>
+<script>
+/* ================================================================ 5. RETENÇÃO & CHURN */
+async function carregarRetencao(){
+  await montarForecast("forecast-churn","insight-forecast-churn","taxa_churn_mensal", d =>
+    `Priorizar o segmento de maior churn (veja abaixo) na régua de retenção antes que a taxa
+     mensal suba mais, cada ponto percentual de churn hoje é meses de GMV perdido depois.`);
+
+  const coh = await api("/api/cohort");
+  const W=760,H=260,ml=54,mr=20,mt=16,mb=32;
+  const curva = coh.curva_media;
+  const X = i => ml + i/(curva.length-1)*(W-ml-mr);
+  const Y = v => H-mb - v/100*(H-mt-mb);
+  let c="";
+  for (let g=0; g<=4; g++){
+    const y = mt+g*(H-mt-mb)/4;
+    c += `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="var(--linha)"/>`;
+    c += txt(ml-8, y+4, F.num(100*(1-g/4),0)+"%", {anc:"end", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
+  }
+  curva.forEach((r,i) => c += txt(X(i), H-mb+16, "M"+r.mob, {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"}));
+  const pts = curva.map((r,i)=>`${X(i)},${Y(r.pct_medio)}`).join(" ");
+  c += `<polyline points="${pts}" fill="none" stroke="var(--azul)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  curva.forEach((r,i) => c += `<circle cx="${X(i)}" cy="${Y(r.pct_medio)}" r="2.6" fill="var(--azul)"/>`);
+  document.getElementById("curva-retencao").innerHTML = svg(W,H,c);
+  document.getElementById("insight-retencao").innerHTML = insight(
+    `Em média, <b>${F.num(coh.retencao_mob3,0)}%</b> das consultoras seguem ativas 3 meses após o cadastro,
+     caindo para <b>${F.num(coh.retencao_mob6,0)}%</b> no 6º mês a maior perda acontece logo no início.`,
+    `Concentrar o esforço de retenção nos primeiros 3 meses de conta, não depois: é onde a curva cai mais rápido.`);
+
+  const cohorts = coh.cohorts_incluidos;
+  const lookup = {};
+  coh.grade.forEach(g => { (lookup[g.cohort] ||= {})[g.mob] = g; });
+  const linhaAlt = 15, colLarg = 46, mlH = 68, mtH = 10;
+  const maxMob = 11;
+  let ch = "";
+  ch += txt(mlH, mtH-2, "cosseta", {tam:9.5, mono:true, cor:"var(--tinta-fraca)"});
+  for (let mob=0; mob<=maxMob; mob++)
+    ch += txt(mlH+mob*colLarg+colLarg/2, mtH+8, "M"+mob, {anc:"middle", tam:9, mono:true, cor:"var(--tinta-fraca)"});
+  cohorts.forEach((coh_i, row) => {
+    const y = mtH+16+row*linhaAlt;
+    ch += txt(mlH-8, y+11, rotuloMes(coh_i), {anc:"end", tam:9.5, mono:true, cor:"var(--tinta-media)"});
+    for (let mob=0; mob<=maxMob; mob++){
+      const cel = lookup[coh_i]?.[mob];
+      const x = mlH+mob*colLarg;
+      if (!cel){ continue; }
+      const op = Math.max(cel.pct/100, 0.06);
+      ch += `<rect x="${x}" y="${y}" width="${colLarg-2}" height="${linhaAlt-2}" rx="2"
+             fill="var(--azul)" opacity="${op}"/>`;
+      if (colLarg > 30) ch += txt(x+colLarg/2-1, y+11, Math.round(cel.pct), {anc:"middle", tam:8.5, mono:true,
+             cor: cel.pct>55?"#fff":"var(--tinta)"});
+    }
+  });
+  const Htot = mtH+20+cohorts.length*linhaAlt;
+  document.getElementById("heatmap-cohort").innerHTML = svg(mlH+colLarg*(maxMob+1)+10, Htot, ch);
+
+  const churn = await api("/api/churn"+queryFiltros());
+  renderPerfilChurn(churn.segmentos);
+  document.getElementById("insight-perfil-churn").innerHTML = insight(
+    (() => { const pior = churn.segmentos.reduce((a,b)=>a.taxa_churn>b.taxa_churn?a:b);
+      return `O maior churn está em <b>${esc(pior.segmento)}</b> (${esc(pior.dominio)}), com
+      <b>${F.num(pior.taxa_churn,1)}%</b> das cadastradas já tendo saído, bem acima dos segmentos mais saudáveis.`; })(),
+    `Usar esse recorte para priorizar a fila do Agente de IA: falar primeiro com quem está no segmento
+     de maior risco, não em ordem de chegada.`);
+
+  renderSinalAntecedente(churn.sinal_antecedente);
+  document.getElementById("insight-sinal-antecedente").innerHTML = insight(
+    `Quem dá churn já mostra GMV em <b>${F.num(churn.sinal_antecedente.indice_gmv_pre_churn,0)}%</b> do nível
+     inicial nos 3 meses antes de sair, contra <b>${F.num(churn.sinal_antecedente.indice_gmv_ativas,0)}%</b>
+     de quem permanece ativa (que segue crescendo). A queda de engajamento aparece <b>antes</b> do churn,
+     não depois.`,
+    `Criar um alerta automático: 2 meses seguidos de queda de GMV deveriam disparar contato humano, antes
+     que a consultora pare de usar o Emana Pay de vez.`);
+
+  const risco = await api("/api/em-risco?limite=200");
+  document.getElementById("contagem-em-risco").textContent = `${risco.consultoras.length} consultoras`;
+  document.getElementById("tabela-em-risco").innerHTML = `
+    <table><thead><tr><th>Código</th><th>UF</th><th>Nível</th><th>Canal</th><th>Faixa</th>
+      <th>Cadastro</th><th>Churn</th></tr></thead><tbody>
+      ${risco.consultoras.slice(0,15).map(c => `<tr>
+        <td class="mono">${esc(c.cod_consultora)}</td><td>${esc(c.uf)}</td><td>${esc(c.nivel_plano)}</td>
+        <td>${esc(c.canal_aquisicao)}</td><td>${esc(c.faixa_risco)}</td>
+        <td class="mono">${esc(c.mes_cadastro_emana)}</td><td class="mono">${esc(c.mes_churn_emana)}</td>
+      </tr>`).join("")}
+    </tbody></table>
+    <p style="font-size:12px;color:var(--tinta-fraca);margin-top:10px">
+      Mostrando 15 de ${risco.consultoras.length}. Lista completa disponível na aba Agente de IA.</p>`;
+}
+
+function renderPerfilChurn(segmentos){
+  const dominios = ["Canal de aquisição","Faixa de risco","Nível no plano"];
+  let out = '<div class="tres">';
+  dominios.forEach(dom => {
+    const segs = segmentos.filter(s=>s.dominio===dom).sort((a,b)=>b.taxa_churn-a.taxa_churn);
+    const W=280, alt=30, H=segs.length*alt+10;
+    const maxT = Math.max(...segs.map(s=>s.taxa_churn), 1);
+    const ml=88;
+    let c = "";
+    segs.forEach((s,i) => {
+      const y=i*alt+6, w=(W-ml-40)*s.taxa_churn/maxT;
+      const corBarra = s.taxa_churn>55?"var(--alerta)":s.taxa_churn>45?"var(--magenta)":"var(--verde)";
+      c += `<rect x="${ml}" y="${y}" width="${w}" height="18" rx="4" fill="${corBarra}"/>`;
+      c += txt(ml-8,y+13,s.segmento,{anc:"end",tam:11,cor:"var(--tinta)"});
+      c += txt(ml+w+7,y+13,F.num(s.taxa_churn,1)+"%",{tam:10.5,mono:true,cor:"var(--tinta-media)"});
+    });
+    out += `<div><div class="sub-painel" style="margin-bottom:8px;font-weight:600;color:var(--tinta)">${esc(dom)}</div>${svg(W,H,c)}</div>`;
+  });
+  document.getElementById("perfil-churn").innerHTML = out + "</div>";
+}
+
+function renderSinalAntecedente(sinal){
+  const W=460,H=170,ml=170,mr=30,mt=10,mb=10;
+  const maxV=140;
+  const X = v => ml + v/maxV*(W-ml-mr);
+  let c="";
+  [["Continuam ativas", sinal.indice_gmv_ativas, "var(--verde)"],
+   ["Deram churn", sinal.indice_gmv_pre_churn, "var(--alerta)"]].forEach((it,i)=>{
+    const y=i*60+14, w=X(it[1])-ml;
+    c += `<line x1="${X(100)}" y1="${y-6}" x2="${X(100)}" y2="${y+36}" stroke="var(--linha-forte)" stroke-dasharray="3 3"/>`;
+    c += `<rect x="${ml}" y="${y}" width="${w}" height="26" rx="6" fill="${it[2]}" opacity=".85"/>`;
+    c += txt(ml-10,y+18,it[0],{anc:"end",tam:12,peso:600,cor:"var(--tinta)"});
+    c += txt(ml+w+8,y+18,F.num(it[1],0)+"%",{tam:12,mono:true,cor:"var(--tinta)"});
+  });
+  c += txt(X(100),H-4,"100% = GMV dos 2 primeiros meses",{anc:"middle",tam:9.5,mono:true,cor:"var(--tinta-fraca)"});
+  document.getElementById("sinal-antecedente").innerHTML = svg(W,H,c);
+}
+
+Object.assign(window.CARREGADORES, { "retencao": carregarRetencao });
+</script>
+<script>
+/* ================================================================ 6. AGENTE DE IA */
+const ICONE_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`;
+let SEGMENTOS_AGENTE = [], SEGMENTO_SELECIONADO = null;
+
+async function carregarAgente(){
+  const status = await api("/api/agente/status");
+  document.getElementById("status-modelo").innerHTML =
+    `<span class="pill ${status.chave_configurada?'pill-aprovado':'pill-media'}">
+     ${status.chave_configurada ? 'modo: OpenAI ' + status.modelo : 'modo: fallback determinístico'}</span>`;
+
+  const guardrails = [
+    ["Sem acesso a ferramentas", "O modelo só transforma um resumo estatístico em texto. Não executa SQL, não acessa o banco, não chama outras funções."],
+    ["Dado minimizado", "Só números e categorias agregadas chegam ao modelo, nunca linha individual, nunca CPF/telefone/e-mail."],
+    ["Saída validada por schema", "A resposta precisa bater com um contrato fixo (Pydantic). Se não bater, é descartada e o sistema usa o gerador determinístico."],
+    ["Aprovação humana obrigatória", "Nenhuma mensagem sai sem um humano aprovar, a trava é no servidor, recusando o envio, não só um botão na tela."],
+    ["Envio só simulado", "Não há integração real de WhatsApp/e-mail aqui. 'Enviar' grava um log do que teria sido enviado."],
+    ["Log de auditoria", "Toda geração, aprovação e envio fica registrada com autor e horário."],
+  ];
+  document.getElementById("guardrails").innerHTML = guardrails.map(([t,d]) => `
+    <div class="cartao-guardrail">${ICONE_CHECK}<div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join("");
+
+  const churn = await api("/api/churn"+queryFiltros());
+  SEGMENTOS_AGENTE = churn.segmentos.sort((a,b)=>b.taxa_churn-a.taxa_churn);
+  const dominios = ["todos", ...new Set(SEGMENTOS_AGENTE.map(s=>s.dominio))];
+  document.getElementById("chips-dominio-agente").innerHTML = dominios.map((d,i) =>
+    `<button class="chip" data-dom="${esc(d)}" aria-pressed="${i===0}">${d==="todos"?"Todos":esc(d)}</button>`).join("");
+  document.querySelectorAll("#chips-dominio-agente .chip").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#chips-dominio-agente .chip").forEach(x=>x.setAttribute("aria-pressed", x===b));
+    renderCartoesSegmento(b.dataset.dom);
+  });
+  renderCartoesSegmento("todos");
+  await Promise.all([carregarFilaAgente(), carregarAuditoriaAgente()]);
+}
+
+function renderCartoesSegmento(dominio){
+  const lista = dominio==="todos" ? SEGMENTOS_AGENTE : SEGMENTOS_AGENTE.filter(s=>s.dominio===dominio);
+  document.getElementById("cartoes-segmento").innerHTML = lista.map(s => `
+    <button class="cartao-segmento" data-dom="${esc(s.dominio)}" data-nome="${esc(s.segmento)}">
+      <div class="dominio">${esc(s.dominio)}</div>
+      <div class="nome">${esc(s.segmento)}</div>
+      <div class="taxa" style="color:${s.taxa_churn>55?'var(--alerta)':s.taxa_churn>45?'var(--magenta-escuro)':'var(--verde)'}">
+        ${F.num(s.taxa_churn,1)}% de churn</div>
+      <div style="font-size:11.5px;color:var(--tinta-fraca);margin-top:2px">${F.inteiro(s.cadastradas)} cadastradas</div>
+    </button>`).join("");
+  document.querySelectorAll(".cartao-segmento").forEach(b => b.onclick = () => gerarDiagnostico(b.dataset.dom, b.dataset.nome, b));
+}
+
+async function gerarDiagnostico(tipo_segmento, nome_segmento, botao){
+  document.querySelectorAll(".cartao-segmento").forEach(b=>b.classList.remove("selecionado"));
+  botao?.classList.add("selecionado");
+  const alvo = document.getElementById("area-diagnostico");
+  alvo.innerHTML = `<div class="painel"><div class="carregando">gerando diagnóstico…</div></div>`;
+  try {
+    const item = await api("/api/agente/diagnostico", {tipo_segmento, nome_segmento});
+    renderDiagnostico(item);
+  } catch(e) {
+    alvo.innerHTML = `<div class="erro">${esc(e.message)}</div>`;
+  }
+}
+
+function renderDiagnostico(item){
+  const d = item.diagnostico;
+  document.getElementById("area-diagnostico").innerHTML = `
+    <div class="diagnostico-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <h4>${esc(item.contexto.nome_segmento)} · ${esc(item.contexto.dominio || item.contexto.tipo_segmento || "")}</h4>
+        <span class="pill pill-${d.urgencia}">urgência ${esc(d.urgencia)}</span>
+      </div>
+      <p style="font-size:13.5px;color:var(--tinta-media);margin:6px 0 14px">${esc(d.resumo)}</p>
+      <div class="sub-painel" style="margin-bottom:6px">Causas prováveis</div>
+      <ul style="margin:0 0 16px;padding-left:18px;font-size:13px;color:var(--tinta)">
+        ${d.causas_provaveis.map(c=>`<li style="margin-bottom:4px">${esc(c)}</li>`).join("")}
+      </ul>
+      <div class="sub-painel" style="margin-bottom:6px">Ação recomendada</div>
+      <p style="font-size:13.5px;margin:0 0 16px">${esc(d.acao_recomendada)}</p>
+      <div class="duas-iguais">
+        <div><div class="sub-painel" style="margin-bottom:6px">Rascunho, mensagem à consultora</div>
+          <div class="mensagem-preview">${esc(d.mensagem_consultora)}</div></div>
+        <div><div class="sub-painel" style="margin-bottom:6px">Rascunho, nota interna</div>
+          <div class="mensagem-preview">${esc(d.mensagem_interna)}</div></div>
+      </div>
+      <p style="font-size:11px;color:var(--tinta-fraca);margin:12px 0 0">
+        Gerado em modo: <span class="mono">${esc(item.modo)}</span> · id ${esc(item.id)}</p>
+      <div class="controles" style="margin-top:16px">
+        <input type="text" id="campo-aprovador" placeholder="Seu nome ou e-mail, para aprovar" style="flex:1;min-width:220px">
+        <button class="botao magenta" id="botao-aprovar">Aprovar</button>
+        <button class="botao contorno" id="botao-rejeitar">Rejeitar</button>
+      </div>
+    </div>`;
+  document.getElementById("botao-aprovar").onclick = async () => {
+    const aprovador = document.getElementById("campo-aprovador").value.trim();
+    if (!aprovador){ alert("Informe quem está aprovando."); return; }
+    await api(`/api/agente/${item.id}/aprovar`, {aprovador});
+    await Promise.all([carregarFilaAgente(), carregarAuditoriaAgente()]);
+    document.getElementById("area-diagnostico").innerHTML =
+      `<div class="painel"><p style="margin:0;color:var(--verde);font-weight:600">Aprovado. Veja a fila abaixo para enviar (simulado).</p></div>`;
+  };
+  document.getElementById("botao-rejeitar").onclick = async () => {
+    await api(`/api/agente/${item.id}/rejeitar`, {motivo: "descartado na revisão"});
+    await Promise.all([carregarFilaAgente(), carregarAuditoriaAgente()]);
+    document.getElementById("area-diagnostico").innerHTML =
+      `<div class="painel"><p style="margin:0;color:var(--tinta-media)">Diagnóstico rejeitado.</p></div>`;
+  };
+}
+
+async function carregarFilaAgente(){
+  const {fila} = await api("/api/agente/fila");
+  const alvo = document.getElementById("fila-agente");
+  if (!fila.length){ alvo.innerHTML = `<p style="margin:0;color:var(--tinta-fraca);font-size:13px">
+    Nenhum diagnóstico gerado ainda nesta sessão.</p>`; return; }
+  alvo.innerHTML = fila.map(item => `
+    <div class="fila-item">
+      <div class="esquerda">
+        <div class="segmento">${esc(item.contexto.nome_segmento)}
+          <span class="pill pill-${item.status}">${esc(item.status.replace(/_/g," "))}</span></div>
+        <div class="resumo">${esc(item.diagnostico.resumo)}</div>
+        ${item.aprovado_por ? `<div class="resumo">aprovado por ${esc(item.aprovado_por)}</div>` : ""}
+      </div>
+      <div class="acoes">
+        ${item.status==="aprovado" ? `<button class="botao magenta" data-enviar="${item.id}">Enviar (simulado)</button>` : ""}
+      </div>
+    </div>`).join("");
+  document.querySelectorAll("[data-enviar]").forEach(b => b.onclick = async () => {
+    await api(`/api/agente/${b.dataset.enviar}/enviar`, {}, "POST");
+    await Promise.all([carregarFilaAgente(), carregarAuditoriaAgente()]);
+  });
+}
+
+async function carregarAuditoriaAgente(){
+  const {eventos} = await api("/api/agente/auditoria");
+  document.getElementById("auditoria-agente").innerHTML = eventos.length ? `
+    <table><thead><tr><th>Evento</th><th>Id</th><th>Detalhe</th></tr></thead><tbody>
+    ${eventos.slice(0,20).map(e => `<tr>
+      <td class="mono">${esc(e.evento)}</td><td class="mono">${esc(e.id||"")}</td>
+      <td style="font-size:12px;color:var(--tinta-media)">${esc(e.segmento||e.aprovador||e.modo||"")}</td>
+    </tr>`).join("")}</tbody></table>` :
+    `<p style="margin:0;color:var(--tinta-fraca);font-size:13px">Sem eventos ainda.</p>`;
+}
+
+Object.assign(window.CARREGADORES, { "agente": carregarAgente });
+</script>
+<script>
+/* ================================================================ 7. BOOK DE MÉTRICAS */
+function renderTabelaBook(filtroTexto="", dominio="todos"){
+  const termo = filtroTexto.toLowerCase();
+  const lista = BOOK.metricas.filter(m =>
+    (dominio==="todos" || m.dominio===dominio) &&
+    (m.rotulo.toLowerCase().includes(termo) || m.definicao.toLowerCase().includes(termo)));
+  document.getElementById("tabela-book").innerHTML = `
+    <table><thead><tr><th>Métrica</th><th>Domínio</th><th>Grão</th><th>Dono</th>
+      <th>Atualização</th><th></th></tr></thead><tbody>
+      ${lista.map(m => `<tr>
+        <td><b>${esc(m.rotulo)}</b><div style="font-size:11.5px;color:var(--tinta-media);max-width:44ch">${esc(m.definicao.slice(0,110))}${m.definicao.length>110?"…":""}</div></td>
+        <td><span class="pill pill-media">${esc(m.dominio)}</span></td>
+        <td style="font-size:12px;color:var(--tinta-media)">${esc(m.grao)}</td>
+        <td style="font-size:12.5px">${esc(m.dono)}</td>
+        <td class="mono" style="font-size:11.5px">${esc(m.atualizacao)}</td>
+        <td><button class="chip" data-metrica="${m.id}">abrir ficha</button></td>
+      </tr>`).join("")}
+    </tbody></table>
+    <p style="font-size:12px;color:var(--tinta-fraca);margin-top:10px">${lista.length} de ${BOOK.metricas.length} métricas.</p>`;
+  document.querySelectorAll("#tabela-book .chip").forEach(b => b.onclick = () => abrirFicha(b.dataset.metrica));
+}
+
+function montarExplorador(){
+  const sm = document.getElementById("e-metrica"), sd = document.getElementById("e-dimensao");
+  sm.innerHTML = BOOK.metricas.map(m => `<option value="${m.id}">${esc(m.rotulo)}</option>`).join("");
+  const atualizarDims = () => {
+    const m = BOOK.metricas.find(x => x.id === sm.value);
+    sd.innerHTML = m.dimensoes.map(d =>
+      `<option value="${d}">${esc(BOOK.dimensoes[d].rotulo)}</option>`).join("");
+  };
+  sm.onchange = atualizarDims; atualizarDims();
+  document.getElementById("e-rodar").onclick = async () => {
+    const alvo = document.getElementById("e-saida");
+    alvo.innerHTML = `<div class="carregando">consultando…</div>`;
+    try {
+      const r = await api("/api/explorar", {metricas:[sm.value], dimensao:sd.value, limite:20});
+      const m = BOOK.metricas.find(x => x.id === sm.value);
+      alvo.innerHTML = `<table><thead><tr>
+        <th>${esc(BOOK.dimensoes[sd.value].rotulo)}</th><th style="text-align:right">${esc(m.rotulo)}</th>
+        </tr></thead><tbody>${r.linhas.map(l => `<tr>
+          <td>${esc(l[sd.value] ?? "—")}</td>
+          <td class="num">${fmt(l[sm.value] ?? 0, m.formato)}</td></tr>`).join("")}
+        </tbody></table>`;
+      document.getElementById("e-sql").innerHTML = pintarSQL(r.sql);
+    } catch(e) {
+      alvo.innerHTML = `<div class="erro"><b>Cruzamento bloqueado pela camada semântica.</b><br>${esc(e.message)}</div>`;
+      document.getElementById("e-sql").textContent = "— consulta não gerada —";
+    }
+  };
+}
+
+async function carregarBook(){
+  const dominios = ["todos", ...new Set(BOOK.metricas.map(m=>m.dominio))];
+  document.getElementById("chips-dominio-book").innerHTML = dominios.map((d,i) =>
+    `<button class="chip" data-dom="${esc(d)}" aria-pressed="${i===0}">${d==="todos"?"Todos":esc(d)}</button>`).join("");
+  let domAtivo = "todos";
+  document.querySelectorAll("#chips-dominio-book .chip").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#chips-dominio-book .chip").forEach(x=>x.setAttribute("aria-pressed", x===b));
+    domAtivo = b.dataset.dom;
+    renderTabelaBook(document.getElementById("busca-metrica").value, domAtivo);
+  });
+  document.getElementById("busca-metrica").oninput = e => renderTabelaBook(e.target.value, domAtivo);
+  renderTabelaBook("", "todos");
+  montarExplorador();
+}
+
+Object.assign(window.CARREGADORES, { "book": carregarBook });
+
+/* ================================================================ BOOT */
+(async function(){
+  try {
+    const saude = await api("/api/saude");
+    document.getElementById("estado").className = "pino";
+    document.getElementById("estado").innerHTML =
+      `<i></i>${saude.linhas_fato_negocio.toLocaleString("pt-BR")} linhas`;
+    BOOK = await api("/api/book");
+    document.getElementById("versao-book").textContent = "v" + BOOK.versao;
+    await montarBarraFiltros();
+    irPara("visao-geral");
+  } catch(e) {
+    document.getElementById("main").insertAdjacentHTML("afterbegin",
+      `<div class="erro" style="margin:24px 40px">Não foi possível falar com a API (${esc(e.message)}).
+       Rode <span class="mono">./run.sh</span> e abra <span class="mono">http://127.0.0.1:8000</span>.</div>`);
+  }
+})();
+</script>
+</body>
+</html>
