@@ -101,7 +101,7 @@ section{margin-bottom:36px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .kpi{background:var(--papel);border:1px solid var(--linha);border-radius:var(--r);
   padding:16px 17px;text-align:left;transition:.15s;position:relative}
-.kpi:hover{border-color:var(--magenta);transform:translateY(-2px)}
+.kpi:hover{border-color:var(--magenta);transform:translateY(-3px);box-shadow:0 10px 24px rgba(34,28,44,.10)}
 .kpi .rot{font-size:11.5px;color:var(--tinta-media);text-transform:uppercase;
   letter-spacing:.06em;font-weight:600;line-height:1.3;min-height:29px}
 .kpi .val{font-family:var(--display);font-size:25px;font-weight:600;margin-top:7px;line-height:1}
@@ -196,7 +196,7 @@ pre.sql .kw{color:#F5A85C} pre.sql .fn{color:#8FD0A0} pre.sql .str{color:#F0A0C4
 
 .cartao-segmento{border:1px solid var(--linha-forte);border-radius:12px;padding:14px 16px;
   background:var(--papel);cursor:pointer;transition:.12s}
-.cartao-segmento:hover{border-color:var(--magenta)}
+.cartao-segmento:hover{border-color:var(--magenta);box-shadow:0 8px 20px rgba(34,28,44,.09)}
 .cartao-segmento.selecionado{border-color:var(--magenta);background:var(--magenta-claro)}
 .cartao-segmento .dominio{font-family:var(--mono);font-size:10px;text-transform:uppercase;
   letter-spacing:.08em;color:var(--tinta-fraca)}
@@ -227,12 +227,28 @@ pre.sql .kw{color:#F5A85C} pre.sql .fn{color:#8FD0A0} pre.sql .str{color:#F0A0C4
 .numerao{font-family:var(--display);font-size:30px;font-weight:600;line-height:1.05}
 .carregando{color:var(--tinta-fraca);font-family:var(--mono);font-size:12px;padding:26px 0}
 svg{display:block;max-width:100%}
+
+/* ------------------------------------------------------------ tooltip de grafico */
+.tooltip-grafico{position:fixed;display:none;z-index:200;pointer-events:none;
+  background:var(--tinta);color:#fff;padding:8px 12px;border-radius:9px;
+  font-family:var(--mono);font-size:12px;line-height:1.6;box-shadow:0 8px 24px rgba(34,28,44,.28);
+  max-width:250px;white-space:nowrap}
+.tooltip-grafico b{color:var(--magenta-claro);font-weight:600}
+.tooltip-grafico .tt-rotulo{color:#C9C2D6;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
+
+/* marcas de dado (barras, pontos, bolhas) ganham destaque no hover, para o grafico
+   parar de parecer uma imagem estatica */
+.marca-dado{cursor:pointer;transition:opacity .12s, transform .12s}
+.marca-dado:hover{opacity:.75!important}
+.ponto-dado{cursor:pointer;transition:r .12s, opacity .12s}
+.ponto-dado:hover{opacity:.8}
+.rotulo-eixo{font-family:var(--mono);font-size:10px;fill:var(--tinta-fraca);letter-spacing:.03em}
 .erro{background:var(--alerta-claro);border:1px solid var(--alerta);color:var(--alerta);
   padding:12px 15px;border-radius:10px;font-size:13px}
 .cartoes-nav-rapida{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .cartao-nav-rapida{border:1px solid var(--linha);border-radius:13px;padding:16px 17px;background:var(--papel);
   text-align:left;transition:.12s;cursor:pointer}
-.cartao-nav-rapida:hover{border-color:var(--magenta);transform:translateY(-2px)}
+.cartao-nav-rapida:hover{border-color:var(--magenta);transform:translateY(-3px);box-shadow:0 10px 24px rgba(34,28,44,.10)}
 .cartao-nav-rapida .eyebrow{font-family:var(--mono);font-size:10px;text-transform:uppercase;
   letter-spacing:.08em;color:var(--magenta-escuro)}
 .cartao-nav-rapida .titulo{font-family:var(--display);font-size:16.5px;font-weight:600;margin:5px 0 5px}
@@ -245,7 +261,7 @@ svg{display:block;max-width:100%}
 .grade-tier{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
 .cartao-tier{border:1px solid var(--linha);border-radius:14px;padding:17px 18px;background:var(--papel);
   position:relative;overflow:hidden;cursor:pointer;transition:.15s}
-.cartao-tier:hover{transform:translateY(-2px);border-color:var(--linha-forte)}
+.cartao-tier:hover{transform:translateY(-3px);border-color:var(--magenta);box-shadow:0 10px 24px rgba(34,28,44,.10)}
 .cartao-tier::before{content:"";position:absolute;top:0;left:0;right:0;height:4px}
 .cartao-tier.tier-bronze::before{background:#B87A42}
 .cartao-tier.tier-prata::before{background:#9099A8}
@@ -379,19 +395,25 @@ svg{display:block;max-width:100%}
   <div class="pagina" id="pagina-visao-geral">
     <div class="cabecalho-pagina">
       <div class="sobrescrito">Torre de controle da jornada</div>
-      <h1>Acompanhar a consultora do convite até hoje, e agir antes que ela saia</h1>
-      <p class="objetivo-pagina">Este painel une três times que hoje leem números separados: <b>Aquisição</b>
-        (quem entra), <b>Crédito</b> (quem toma limite) e <b>Retenção</b> (quem fica). Cada aba responde uma
-        pergunta de negócio específica; esta página é o resumo executivo das cinco.</p>
+      <h1>Acompanhe toda a jornada da consultora e tome decisões antes da perda</h1>
+      <p class="objetivo-pagina">
+      Este painel oferece uma visão estratégica da jornada da consultora, desde o convite até o momento atual. 
+      Em um único lugar, reúne os principais indicadores de <b>Aquisição</b> (entrada de novas consultoras), 
+      <b>Crédito</b> (ativação e uso do limite) e <b>Retenção</b> (engajamento e permanência). Cada aba responde 
+      a uma pergunta crítica do negócio, permitindo identificar oportunidades, antecipar riscos e direcionar ações 
+      para aumentar a conversão, impulsionar resultados e reduzir o churn.
+      </p>
+
     </div>
 
     <section>
-      <div class="titulo-secao"><h2>Onde cada consultora está na jornada</h2></div>
-      <div class="painel">
-        <div class="sub-painel">Quatro tiers de relacionamento, como um programa de fidelidade. Cada um
-          pede indicadores e abordagem diferentes: uma consultora nova precisa de ativação rápida; uma veterana
-          com bom score precisa de retenção premium, não de outro incentivo de cadastro. Considera só quem está
-          <b>ativa hoje</b>; quem ainda não converteu ou já saiu tem números próprios logo abaixo.</div>
+      <div class="titulo-secao"> <h2>Em que etapa da jornada está cada consultora</h2> </div>
+      <div class="painel"> <div class="sub-painel"> As consultoras são classificadas em quatro níveis de relacionamento, 
+        permitindo identificar rapidamente o estágio de cada uma na jornada. Cada nível exige estratégias e ações 
+        diferentes: enquanto novas consultoras precisam de uma ativação rápida para gerar recorrência, consultoras 
+        mais engajadas demandam iniciativas de relacionamento e fidelização para manter seu desempenho. 
+        Esta visão considera apenas as consultoras <b>ativas atualmente</b>; os indicadores de quem ainda não converteu
+        ou já deixou a base são apresentados nas seções seguintes. </div>
         <div id="timeline-maturidade"><div class="carregando">carregando linha do tempo…</div></div>
         <div class="grade-tier" id="cartoes-tier"><div class="carregando">carregando tiers…</div></div>
       </div>
@@ -507,7 +529,7 @@ svg{display:block;max-width:100%}
     <div class="cabecalho-pagina">
       <div class="sobrescrito">04 · Crédito &amp; risco</div>
       <h1>Onde o crédito para a consultora vira valor para a Natura</h1>
-      <p class="objetivo-pagina">Responde: <b>qual política de crédito - quem aceitar, com qual limite -
+      <p class="objetivo-pagina">Responde: <b>qual política de crédito, quem aceitar, com qual limite,
         paga mais, contando o efeito no core e não só o P&amp;L da carteira?</b></p>
     </div>
 
@@ -721,6 +743,7 @@ svg{display:block;max-width:100%}
   </main>
 </div>
 
+<div id="tooltip-grafico" class="tooltip-grafico"></div>
 <div class="veu" id="veu"></div>
 <aside class="gaveta" id="gaveta" role="dialog" aria-modal="true" aria-label="Ficha da métrica">
   <button class="fechar" id="fechar-gaveta" aria-label="Fechar">✕</button>
@@ -768,6 +791,38 @@ const txt = (x,y,s,o={}) =>
   `<text x="${x}" y="${y}" fill="${o.cor||'var(--tinta-media)'}" font-size="${o.tam||11}"
    text-anchor="${o.anc||'start'}" font-weight="${o.peso||400}"
    font-family="${o.mono?'var(--mono)':o.display?'var(--display)':'var(--ui)'}">${esc(s)}</text>`;
+
+/* titulo do eixo Y, escrito na vertical, encostado na margem esquerda do grafico */
+const eixoY = (texto, alturaGrafico, o={}) =>
+  `<text x="${o.x ?? 14}" y="${alturaGrafico/2}" fill="var(--tinta-fraca)" font-size="10.5"
+   font-family="var(--mono)" text-anchor="middle" letter-spacing="0.03em"
+   transform="rotate(-90 ${o.x ?? 14} ${alturaGrafico/2})">${esc(texto)}</text>`;
+
+/* ---------------------------------------------------------------- tooltip de grafico */
+function mostrarTooltip(evt, tituloHTML){
+  const tt = document.getElementById("tooltip-grafico");
+  tt.innerHTML = tituloHTML;
+  tt.style.display = "block";
+  posicionarTooltip(evt);
+}
+function posicionarTooltip(evt){
+  const tt = document.getElementById("tooltip-grafico");
+  const pad = 16;
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  const larguraTt = 260, alturaTt = 90;
+  if (x + larguraTt > window.innerWidth) x = evt.clientX - larguraTt - pad;
+  if (y + alturaTt > window.innerHeight) y = evt.clientY - alturaTt - pad;
+  tt.style.left = Math.max(4,x) + "px";
+  tt.style.top = Math.max(4,y) + "px";
+}
+function esconderTooltip(){
+  document.getElementById("tooltip-grafico").style.display = "none";
+}
+/* monta o atributo de eventos para colar direto numa forma SVG (rect/circle/etc) */
+const eventosDica = (html) => {
+  const seguro = html.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return `class="marca-dado" onmouseenter="mostrarTooltip(event,'${seguro}')" onmousemove="posicionarTooltip(event)" onmouseleave="esconderTooltip()"`;
+};
 
 /* Isola a falha de uma secao para nao travar o resto da pagina: se o bloco der erro,
    so aquela secao mostra aviso, o restante da pagina continua carregando normalmente. */
@@ -927,7 +982,7 @@ document.querySelectorAll(".item-nav").forEach(b => b.onclick = () => irPara(b.d
 /* ================================================================ FORECAST (componente reutilizável) */
 function svgForecast(d, opcoes={}){
   const L = opcoes.largura || 900, H = opcoes.altura || 260, corLinha = opcoes.cor || "magenta";
-  const ml=60, mr=22, mt=16, mb=30;
+  const ml=68, mr=22, mt=16, mb=30;
   const hist = d.historico, prev = d.previsao;
   const xs = [...hist.map(h=>h.indice_mes), ...prev.map(p=>p.indice_mes)];
   const minX = Math.min(...xs), maxX = Math.max(...xs);
@@ -947,6 +1002,7 @@ function svgForecast(d, opcoes={}){
     const v = xs[i];
     c += txt(X(v), H-mb+17, rotuloMes(v), {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"});
   }
+  c += eixoY(d.rotulo + (d.formato==='percentual' ? ' (%)' : ''), H, {x:18});
 
   const ultimoHist = hist[hist.length-1];
   const pontosBandaIda = prev.map(p => `${X(p.indice_mes)},${Y(p.superior_80)}`);
@@ -957,18 +1013,24 @@ function svgForecast(d, opcoes={}){
 
   const linhaHist = hist.map(h => `${X(h.indice_mes)},${Y(h.valor)}`).join(" ");
   c += `<polyline points="${linhaHist}" fill="none" stroke="var(--tinta)" stroke-width="2.2" stroke-linejoin="round"/>`;
+  c += hist.map(h => `<circle ${eventosDica(`<div class="tt-rotulo">${rotuloMes(h.indice_mes)} · histórico</div><b>${fmt(h.valor, d.formato)}</b>`)}
+       class="ponto-dado" cx="${X(h.indice_mes)}" cy="${Y(h.valor)}" r="7" fill="transparent"/>
+       <circle cx="${X(h.indice_mes)}" cy="${Y(h.valor)}" r="2.4" fill="var(--tinta)" style="pointer-events:none"/>`).join("");
 
   const linhaPrev = [`${X(ultimoHist.indice_mes)},${Y(ultimoHist.valor)}`,
                      ...prev.map(p => `${X(p.indice_mes)},${Y(p.valor)}`)].join(" ");
   c += `<polyline points="${linhaPrev}" fill="none" stroke="var(--${corLinha})" stroke-width="2.4"
         stroke-linejoin="round" stroke-dasharray="6 5"/>`;
+  c += prev.map(p => `<circle ${eventosDica(`<div class="tt-rotulo">${rotuloMes(p.indice_mes)} · projeção</div><b>${fmt(p.valor, d.formato)}</b><br>banda 80%: ${fmt(p.inferior_80, d.formato)} a ${fmt(p.superior_80, d.formato)}`)}
+       class="ponto-dado" cx="${X(p.indice_mes)}" cy="${Y(p.valor)}" r="7" fill="transparent"/>
+       <circle cx="${X(p.indice_mes)}" cy="${Y(p.valor)}" r="2.4" fill="var(--${corLinha})" style="pointer-events:none"/>`).join("");
 
   c += `<line x1="${X(ultimoHist.indice_mes)}" y1="${mt}" x2="${X(ultimoHist.indice_mes)}" y2="${H-mb}"
         stroke="var(--linha-forte)" stroke-width="1.3" stroke-dasharray="3 3"/>`;
   c += txt(X(ultimoHist.indice_mes)+6, mt+11, "hoje", {tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
-  c += `<circle cx="${X(ultimoHist.indice_mes)}" cy="${Y(ultimoHist.valor)}" r="3.2" fill="var(--tinta)"/>`;
+  c += `<circle cx="${X(ultimoHist.indice_mes)}" cy="${Y(ultimoHist.valor)}" r="3.2" fill="var(--tinta)" style="pointer-events:none"/>`;
   const ultimoPrev = prev[prev.length-1];
-  c += `<circle cx="${X(ultimoPrev.indice_mes)}" cy="${Y(ultimoPrev.valor)}" r="3.2" fill="var(--${corLinha})"/>`;
+  c += `<circle cx="${X(ultimoPrev.indice_mes)}" cy="${Y(ultimoPrev.valor)}" r="3.2" fill="var(--${corLinha})" style="pointer-events:none"/>`;
 
   return svg(L, H, c);
 }
@@ -1060,7 +1122,8 @@ async function carregarJornada(){
     let c = "";
     jr.etapas.forEach((e,i) => {
       const y = i*alt+8, w = larg*e.valor/jr.etapas[0].valor;
-      c += `<rect x="${x0}" y="${y}" width="${w}" height="25" rx="5" fill="var(--magenta)" opacity="${1-i*0.16}"/>`;
+      c += `<rect ${eventosDica(`<div class="tt-rotulo">${esc(e.etapa)}</div><b>${e.valor.toLocaleString("pt-BR")}</b> consultoras${i?` · ${F.num(e.conversao,1)}% de conversão`:""}`)}
+            x="${x0}" y="${y}" width="${w}" height="25" rx="5" fill="var(--magenta)" opacity="${1-i*0.16}"/>`;
       c += txt(x0-12, y+17, e.etapa, {anc:"end", tam:12.5, peso:600, cor:"var(--tinta)"});
       c += txt(x0+w+10, y+17, e.valor.toLocaleString("pt-BR"), {tam:12, mono:true, cor:"var(--tinta)"});
       c += txt(x0+w+80, y+17, i?`${F.num(e.conversao,1)}%`:"", {tam:11, mono:true, cor:"var(--tinta-fraca)"});
@@ -1075,7 +1138,7 @@ async function carregarJornada(){
       `Testar reduzir o número de passos no cadastro, ou colocar suporte humano (loja/franquia) para quem
        recebeu convite digital e não converteu em 30 dias.`);
 
-    const W2=900,H2=280,ml=54,mr=18,mt=14,mb=30;
+    const W2=900,H2=280,ml=60,mr=18,mt=14,mb=30;
     const s = jr.serie;
     const maxV = Math.max(...s.map(r=>r.convidadas_acum), 1);
     const X = i => ml + i/(s.length-1)*(W2-ml-mr), Y = v => H2-mb - v/maxV*(H2-mt-mb);
@@ -1090,9 +1153,14 @@ async function carregarJornada(){
       const pts = s.map((r,i)=>`${X(i)},${Y(r[campo])}`).join(" ");
       return `<polyline points="${pts}" fill="none" stroke="var(${corVar})" stroke-width="2.2" stroke-linejoin="round"/>`;
     };
-    c2 += linha("convidadas_acum","--tinta-fraca");
-    c2 += linha("cadastradas_acum","--azul");
-    c2 += linha("ativas_no_mes","--magenta");
+    const pontos = (campo, corVar, rotulo) => s.map((r,i) =>
+      `<circle ${eventosDica(`<div class="tt-rotulo">${rotuloMes(r.indice_mes)} · ${esc(rotulo)}</div><b>${r[campo].toLocaleString("pt-BR")}</b> consultoras`)}
+       class="ponto-dado" cx="${X(i)}" cy="${Y(r[campo])}" r="7" fill="transparent"/>
+       <circle cx="${X(i)}" cy="${Y(r[campo])}" r="2.6" fill="var(${corVar})" style="pointer-events:none"/>`).join("");
+    c2 += linha("convidadas_acum","--tinta-fraca") + pontos("convidadas_acum","--tinta-fraca","Convidadas");
+    c2 += linha("cadastradas_acum","--azul") + pontos("cadastradas_acum","--azul","Cadastradas");
+    c2 += linha("ativas_no_mes","--magenta") + pontos("ativas_no_mes","--magenta","Ativas");
+    c2 += eixoY("consultoras (acumulado)", H2, {x:16});
     document.getElementById("serie-jornada").innerHTML = svg(W2,H2,c2);
     document.getElementById("insight-serie-jornada").innerHTML = insight(
       `A linha de <b>ativas</b> (magenta) se descola cada vez mais da linha de <b>cadastradas</b> (azul),
@@ -1119,30 +1187,34 @@ async function carregarAquisicao(){
   await secaoIsolada(async () => {
     const churn = await api("/api/churn"+queryFiltros());
     const sinal = churn.sinal_antecedente;
-    const W=460,H=220,ml=90,mr=20,mt=16,mb=30;
+    const W=460,H=150,ml=90,mr=20,mt=16,mb=30;
     const vals = [{r:"Sem Emana Pay",v:100},{r:"Com Emana Pay",v:120.3}];
     const maxV = 140;
     const X = v => ml + v/maxV*(W-ml-mr);
     let c="";
     vals.forEach((it,i)=>{
       const y=i*60+14, w=X(it.v)-ml;
-      c += `<rect x="${ml}" y="${y}" width="${w}" height="30" rx="6" fill="${i?'var(--magenta)':'var(--linha-forte)'}"/>`;
+      c += `<rect ${eventosDica(`<div class="tt-rotulo">${esc(it.r)}</div><b>${F.num(it.v,0)}</b> índice de GMV${i?' (+20% vs sem)':' (base)'}`)}
+            x="${ml}" y="${y}" width="${w}" height="30" rx="6" fill="${i?'var(--magenta)':'var(--linha-forte)'}"/>`;
       c += txt(ml-10,y+20,it.r,{anc:"end",tam:12,peso:600,cor:"var(--tinta)"});
       c += txt(ml+w+8,y+20,F.num(it.v,0)+(i?" (+20%)":""),{tam:12,mono:true,cor:"var(--tinta)"});
     });
-    document.getElementById("grafico-uplift").innerHTML = svg(W,140,c);
+    c += txt(ml, H-8, "índice de GMV médio (base 100)", {tam:10, cor:"var(--tinta-fraca)"});
+    document.getElementById("grafico-uplift").innerHTML = svg(W,H,c);
 
     const seg = churn.segmentos.filter(s=>s.dominio==="Canal de aquisição");
-    const W3=460,H3=170,ml3=110;
+    const W3=460,ml3=110,mb3=22;
     const maxC = Math.max(...seg.map(s=>s.cadastradas), 1);
     let c3="";
     seg.forEach((s,i)=>{
       const y=i*38+10, w=(W3-ml3-20)*s.cadastradas/maxC;
-      c3 += `<rect x="${ml3}" y="${y}" width="${w}" height="24" rx="5" fill="var(--azul)" opacity="${.5+.5*s.cadastradas/maxC}"/>`;
+      c3 += `<rect ${eventosDica(`<div class="tt-rotulo">${esc(s.segmento)}</div><b>${s.cadastradas.toLocaleString("pt-BR")}</b> consultoras cadastradas`)}
+             x="${ml3}" y="${y}" width="${w}" height="24" rx="5" fill="var(--azul)" opacity="${.5+.5*s.cadastradas/maxC}"/>`;
       c3 += txt(ml3-10,y+16,s.segmento,{anc:"end",tam:12,cor:"var(--tinta)"});
       c3 += txt(ml3+w+8,y+16,F.inteiro(s.cadastradas),{tam:11,mono:true,cor:"var(--tinta-media)"});
     });
-    document.getElementById("grafico-canal-aquisicao").innerHTML = svg(W3,seg.length*38+10,c3);
+    c3 += txt(ml3, seg.length*38+10+mb3-6, "consultoras cadastradas", {tam:10, cor:"var(--tinta-fraca)"});
+    document.getElementById("grafico-canal-aquisicao").innerHTML = svg(W3,seg.length*38+10+mb3,c3);
 
     document.getElementById("insight-aquisicao").innerHTML = insight(
       `Consultoras que usam o Emana Pay vendem em média <b>20% a mais</b> no core Natura/Avon, e o canal
@@ -1165,25 +1237,32 @@ async function carregarTimelineETiers(){
   // ---- timeline: histograma de meses de relacionamento, colorido por tier
   const pontos = timelineData.maturidade.pontos;
   const maxMes = Math.max(...pontos.map(p=>p.meses_relacionamento), 1);
-  const W=920, H=190, ml=46, mr=16, mt=10, mb=28;
+  const W=920, H=190, ml=54, mr=16, mt=10, mb=28;
   const porMes = {};
   pontos.forEach(p => { (porMes[p.meses_relacionamento] ||= []).push(p); });
   const maxQtd = Math.max(...Object.values(porMes).map(arr => arr.reduce((s,p)=>s+p.qtd,0)), 1);
   const X = m => ml + (m-1)/(maxMes-1||1) * (W-ml-mr);
   const larguraBarra = (W-ml-mr) / maxMes * 0.72;
   let c = "";
+  for (let g=0; g<=3; g++){
+    const y = mt + g*(H-mt-mb)/3;
+    c += `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="var(--linha)" stroke-width="1"/>`;
+    c += txt(ml-8, y+3, F.inteiro(maxQtd*(1-g/3)), {anc:"end", tam:9.5, mono:true, cor:"var(--tinta-fraca)"});
+  }
   for (let m=1; m<=maxMes; m++){
     const itens = (porMes[m]||[]).slice().sort((a,b)=>ORDEM_TIER.indexOf(a.tier)-ORDEM_TIER.indexOf(b.tier));
     let y0 = H-mb;
     itens.forEach(it => {
       const alt = it.qtd/maxQtd*(H-mt-mb);
-      c += `<rect x="${X(m)-larguraBarra/2}" y="${y0-alt}" width="${larguraBarra}" height="${alt}"
+      c += `<rect ${eventosDica(`<div class="tt-rotulo">Mês ${m} · ${esc(it.tier)}</div><b>${it.qtd.toLocaleString("pt-BR")}</b> consultoras`)}
+            x="${X(m)-larguraBarra/2}" y="${y0-alt}" width="${larguraBarra}" height="${alt}"
             fill="${CORES_TIER[it.tier]}" opacity=".88"/>`;
       y0 -= alt;
     });
     if (m % 3 === 0 || m===1) c += txt(X(m), H-mb+15, m+"m", {anc:"middle", tam:9.5, mono:true, cor:"var(--tinta-fraca)"});
   }
   c += txt(ml, H-8, "meses de relacionamento", {tam:10, cor:"var(--tinta-fraca)"});
+  c += eixoY("consultoras", H);
   document.getElementById("timeline-maturidade").innerHTML = svg(W,H,c) + `
     <div class="legenda">
       ${ORDEM_TIER.map(t => `<span><i style="background:${CORES_TIER[t]}"></i>${t}</span>`).join("")}
@@ -1278,6 +1357,7 @@ async function carregarSafras(){
   for (let m=1; m<=12; m++)
     c += txt(X(m), H-mb+18, "M"+m, {anc:"middle", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
   c += txt(ml, H-6, "meses em carteira (MOB)", {tam:10.5, cor:"var(--tinta-fraca)"});
+  c += eixoY("NPL 90+ (%)", H, {x:16});
   c += `<line x1="${ml}" y1="${Y(d.mediana_mob6)}" x2="${W-mr}" y2="${Y(d.mediana_mob6)}"
         stroke="var(--tinta)" stroke-width="1.4" stroke-dasharray="5 4" opacity=".55"/>`;
   c += txt(W-mr+7, Y(d.mediana_mob6)+4, `mediana ${F.num(d.mediana_mob6)}%`, {tam:10.5, mono:true, cor:"var(--tinta)"});
@@ -1286,9 +1366,11 @@ async function carregarSafras(){
     const pts = s.mob.map((m,i)=>`${X(m)},${Y(s.npl90[i])}`).join(" ");
     let out = `<polyline points="${pts}" fill="none" stroke="${corLin}" stroke-width="${larg}"
        stroke-linejoin="round" stroke-linecap="round" opacity="${op}"/>`;
+    out += s.mob.map((m,i) => `<circle ${eventosDica(`<div class="tt-rotulo">Safra ${esc(s.safra)} · MOB ${m}</div><b>${F.num(s.npl90[i])}%</b> de NPL 90+`)}
+      class="ponto-dado" cx="${X(m)}" cy="${Y(s.npl90[i])}" r="6" fill="transparent"/>`).join("");
     if (s.alerta && s.mob.length){
       const ult = s.mob.length-1;
-      out += `<circle cx="${X(s.mob[ult])}" cy="${Y(s.npl90[ult])}" r="3.4" fill="${corLin}"/>`;
+      out += `<circle cx="${X(s.mob[ult])}" cy="${Y(s.npl90[ult])}" r="3.4" fill="${corLin}" style="pointer-events:none"/>`;
       out += txt(X(s.mob[ult])+8, Y(s.npl90[ult])+4, s.safra, {tam:10.5, mono:true, cor:"var(--roxo)"});
     }
     return out;
@@ -1331,8 +1413,9 @@ async function carregarMatriz(){
   c += txt(14, mt+8, "share do GMV", {tam:11, cor:"var(--tinta-media)"});
   d.faixas.forEach(f => {
     const r = 13 + 26*Math.sqrt(f.originado/maxO);
-    c += `<circle cx="${X(f.npl90)}" cy="${Y(f.share_gmv)}" r="${r}" fill="${cores[f.faixa]}" opacity=".2"/>`;
-    c += `<circle cx="${X(f.npl90)}" cy="${Y(f.share_gmv)}" r="${r}" fill="none" stroke="${cores[f.faixa]}" stroke-width="2"/>`;
+    const dica = `<div class="tt-rotulo">Faixa ${esc(f.faixa)}</div>NPL 90+: <b>${F.num(f.npl90)}%</b><br>share do GMV: <b>${F.num(f.share_gmv,1)}%</b><br>crédito originado: <b>${F.moeda(f.originado)}</b>`;
+    c += `<circle ${eventosDica(dica)} cx="${X(f.npl90)}" cy="${Y(f.share_gmv)}" r="${r}" fill="${cores[f.faixa]}" opacity=".2"/>`;
+    c += `<circle ${eventosDica(dica)} cx="${X(f.npl90)}" cy="${Y(f.share_gmv)}" r="${r}" fill="none" stroke="${cores[f.faixa]}" stroke-width="2"/>`;
     c += txt(X(f.npl90), Y(f.share_gmv)+6, f.faixa, {anc:"middle", tam:17, display:true, peso:600, cor:cores[f.faixa]});
   });
   document.getElementById("grafico-matriz").innerHTML = svg(W,H,c) +
@@ -1422,7 +1505,8 @@ function cascata(s){
   itens.forEach((it,i) => {
     const y = i*alt+6, w = Math.abs(it[1])/maxV*larg;
     const corIt = it[2] > 0 ? "var(--verde)" : "var(--alerta)";
-    c += `<rect x="${x0}" y="${y}" width="${Math.max(w,1.5)}" height="20" rx="4" fill="${corIt}" opacity=".82"/>`;
+    c += `<rect ${eventosDica(`<div class="tt-rotulo">${esc(it[0])}</div><b>${F.moedaCheia(it[1])}</b> por ano`)}
+          x="${x0}" y="${y}" width="${Math.max(w,1.5)}" height="20" rx="4" fill="${corIt}" opacity=".82"/>`;
     c += txt(x0-11, y+15, it[0], {anc:"end", tam:12, cor:"var(--tinta)"});
     c += txt(x0+Math.max(w,1.5)+9, y+15, F.moeda(Math.abs(it[1])), {tam:11, mono:true, cor:corIt});
   });
@@ -1444,9 +1528,11 @@ async function carregarFronteira(){
   let c = "";
   cen.forEach((s,i) => {
     const y = mt+i*alt, melhor = s.cenario === d.melhor_visao_ecossistema;
-    c += `<rect x="${ml}" y="${y+4}" width="${X(s.resultado_credito)-ml}" height="10" rx="3"
+    c += `<rect ${eventosDica(`<div class="tt-rotulo">${esc(s.cenario)} · crédito isolado</div><b>${F.moedaCheia(s.resultado_credito)}</b> por ano`)}
+          x="${ml}" y="${y+4}" width="${X(s.resultado_credito)-ml}" height="10" rx="3"
           fill="var(--tinta-fraca)" opacity=".55"/>`;
-    c += `<rect x="${ml}" y="${y+17}" width="${X(s.resultado_total)-ml}" height="14" rx="3"
+    c += `<rect ${eventosDica(`<div class="tt-rotulo">${esc(s.cenario)} · com efeito no core</div><b>${F.moedaCheia(s.resultado_total)}</b> por ano<br>NPL ${F.num(s.npl90)}% · ${F.inteiro(s.consultoras_atendidas)} consultoras`)}
+          x="${ml}" y="${y+17}" width="${X(s.resultado_total)-ml}" height="14" rx="3"
           fill="var(--magenta)" opacity="${melhor?1:.42}"/>`;
     c += txt(ml-12, y+22, s.cenario, {anc:"end", tam:12.5, peso:melhor?700:500,
           cor: melhor?"var(--magenta-escuro)":"var(--tinta)"});
@@ -1455,6 +1541,7 @@ async function carregarFronteira(){
     c += txt(ml-12, y+35, `NPL ${F.num(s.npl90)}% · ${F.inteiro(s.consultoras_atendidas)} consultoras`,
           {anc:"end", tam:10, mono:true, cor:"var(--tinta-fraca)"});
   });
+  c += txt(ml, H-8, "resultado anual (R$)", {tam:10, cor:"var(--tinta-fraca)"});
   document.getElementById("grafico-fronteira").innerHTML = svg(W,H,c);
   document.getElementById("leitura-fronteira").innerHTML = insight(
     `Sob a lente do crédito isolado, a melhor política é <b>${esc(d.melhor_visao_credito)}</b>. Somando o
@@ -1519,7 +1606,10 @@ async function carregarRetencao(){
     curva.forEach((r,i) => c += txt(X(i), H-mb+16, "M"+r.mob, {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"}));
     const pts = curva.map((r,i)=>`${X(i)},${Y(r.pct_medio)}`).join(" ");
     c += `<polyline points="${pts}" fill="none" stroke="var(--azul)" stroke-width="2.4" stroke-linejoin="round"/>`;
-    curva.forEach((r,i) => c += `<circle cx="${X(i)}" cy="${Y(r.pct_medio)}" r="2.6" fill="var(--azul)"/>`);
+    curva.forEach((r,i) => c += `<circle ${eventosDica(`<div class="tt-rotulo">Mês ${r.mob} após cadastro</div><b>${F.num(r.pct_medio,1)}%</b> ainda ativas`)}
+      class="ponto-dado" cx="${X(i)}" cy="${Y(r.pct_medio)}" r="7" fill="transparent"/>
+      <circle cx="${X(i)}" cy="${Y(r.pct_medio)}" r="2.6" fill="var(--azul)" style="pointer-events:none"/>`);
+    c += eixoY("% da cosseta ainda ativa", H, {x:16});
     document.getElementById("curva-retencao").innerHTML = svg(W,H,c);
     document.getElementById("insight-retencao").innerHTML = insight(
       `Em média, <b>${F.num(coh.retencao_mob3,0)}%</b> das consultoras seguem ativas 3 meses após o cadastro,
@@ -1546,7 +1636,8 @@ async function carregarRetencao(){
         const x = mlH+mob*colLarg;
         if (!cel){ continue; }
         const op = Math.max(cel.pct/100, 0.06);
-        ch += `<rect x="${x}" y="${y}" width="${colLarg-2}" height="${linhaAlt-2}" rx="2"
+        ch += `<rect ${eventosDica(`<div class="tt-rotulo">Cosseta ${rotuloMes(coh_i)} · MOB ${mob}</div><b>${F.num(cel.pct,1)}%</b> ainda ativas<br>${cel.tamanho ? cel.tamanho.toLocaleString("pt-BR")+' consultoras no grupo' : ''}`)}
+               x="${x}" y="${y}" width="${colLarg-2}" height="${linhaAlt-2}" rx="2"
                fill="var(--azul)" opacity="${op}"/>`;
         if (colLarg > 30) ch += txt(x+colLarg/2-1, y+11, Math.round(cel.pct), {anc:"middle", tam:8.5, mono:true,
                cor: cel.pct>55?"#fff":"var(--tinta)"});
@@ -1598,17 +1689,19 @@ function renderPerfilChurn(segmentos){
   let out = '<div class="tres">';
   dominios.forEach(dom => {
     const segs = segmentos.filter(s=>s.dominio===dom).sort((a,b)=>b.taxa_churn-a.taxa_churn);
-    const W=280, alt=30, H=segs.length*alt+10;
+    const W=280, alt=30, H=segs.length*alt+26;
     const maxT = Math.max(...segs.map(s=>s.taxa_churn), 1);
     const ml=88;
     let c = "";
     segs.forEach((s,i) => {
       const y=i*alt+6, w=(W-ml-40)*s.taxa_churn/maxT;
       const corBarra = s.taxa_churn>55?"var(--alerta)":s.taxa_churn>45?"var(--magenta)":"var(--verde)";
-      c += `<rect x="${ml}" y="${y}" width="${w}" height="18" rx="4" fill="${corBarra}"/>`;
+      c += `<rect ${eventosDica(`<div class="tt-rotulo">${esc(s.segmento)}</div><b>${F.num(s.taxa_churn,1)}%</b> de taxa de churn<br>${s.cadastradas.toLocaleString("pt-BR")} cadastradas`)}
+            x="${ml}" y="${y}" width="${w}" height="18" rx="4" fill="${corBarra}"/>`;
       c += txt(ml-8,y+13,s.segmento,{anc:"end",tam:11,cor:"var(--tinta)"});
       c += txt(ml+w+7,y+13,F.num(s.taxa_churn,1)+"%",{tam:10.5,mono:true,cor:"var(--tinta-media)"});
     });
+    c += txt(ml, segs.length*alt+20, "taxa de churn (%)", {tam:9.5, cor:"var(--tinta-fraca)"});
     out += `<div><div class="sub-painel" style="margin-bottom:8px;font-weight:600;color:var(--tinta)">${esc(dom)}</div>${svg(W,H,c)}</div>`;
   });
   document.getElementById("perfil-churn").innerHTML = out + "</div>";
@@ -1623,7 +1716,8 @@ function renderSinalAntecedente(sinal){
    ["Deram churn", sinal.indice_gmv_pre_churn, "var(--alerta)"]].forEach((it,i)=>{
     const y=i*60+14, w=X(it[1])-ml;
     c += `<line x1="${X(100)}" y1="${y-6}" x2="${X(100)}" y2="${y+36}" stroke="var(--linha-forte)" stroke-dasharray="3 3"/>`;
-    c += `<rect x="${ml}" y="${y}" width="${w}" height="26" rx="6" fill="${it[2]}" opacity=".85"/>`;
+    c += `<rect ${eventosDica(`<div class="tt-rotulo">${esc(it[0])}</div><b>${F.num(it[1],0)}%</b> do GMV inicial (base 100)`)}
+          x="${ml}" y="${y}" width="${w}" height="26" rx="6" fill="${it[2]}" opacity=".85"/>`;
     c += txt(ml-10,y+18,it[0],{anc:"end",tam:12,peso:600,cor:"var(--tinta)"});
     c += txt(ml+w+8,y+18,F.num(it[1],0)+"%",{tam:12,mono:true,cor:"var(--tinta)"});
   });
