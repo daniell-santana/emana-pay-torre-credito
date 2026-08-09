@@ -388,7 +388,7 @@ svg{display:block;max-width:100%}
     <section>
       <div class="titulo-secao"><h2>Onde cada consultora está na jornada</h2></div>
       <div class="painel">
-        <div class="sub-painel">Quatro tiers de relacionamento: como um programa de fidelidade aéreo. Cada um
+        <div class="sub-painel">Quatro tiers de relacionamento, como um programa de fidelidade. Cada um
           pede indicadores e abordagem diferentes: uma consultora nova precisa de ativação rápida; uma veterana
           com bom score precisa de retenção premium, não de outro incentivo de cadastro. Considera só quem está
           <b>ativa hoje</b>; quem ainda não converteu ou já saiu tem números próprios logo abaixo.</div>
@@ -449,7 +449,7 @@ svg{display:block;max-width:100%}
     <section>
       <div class="titulo-secao"><h2>Evolução mês a mês</h2></div>
       <div class="painel">
-        <div class="sub-painel">Convidadas, cadastradas e ativas: cada linha, um estágio da jornada.</div>
+        <div class="sub-painel">Convidadas, cadastradas e ativas, cada linha, um estágio da jornada.</div>
         <div id="serie-jornada"><div class="carregando">carregando série…</div></div>
         <div class="legenda">
           <span><i style="background:var(--tinta-fraca)"></i>convidadas (acumulado)</span>
@@ -507,8 +507,8 @@ svg{display:block;max-width:100%}
     <div class="cabecalho-pagina">
       <div class="sobrescrito">04 · Crédito &amp; risco</div>
       <h1>Onde o crédito para a consultora vira valor para a Natura</h1>
-      <p class="objetivo-pagina">Responde: <b>qual política de crédito: quem aceita , com qual limite,
-        quem paga mais, contando o efeito no core e não só o P&amp;L da carteira?</b></p>
+      <p class="objetivo-pagina">Responde: <b>qual política de crédito - quem aceitar, com qual limite -
+        paga mais, contando o efeito no core e não só o P&amp;L da carteira?</b></p>
     </div>
 
     <section>
@@ -685,7 +685,7 @@ svg{display:block;max-width:100%}
   <div class="pagina" id="pagina-book">
     <div class="cabecalho-pagina">
       <div class="sobrescrito">07 · Book de Métricas</div>
-      <h1>Uma definição, um dono, um SQL por indicador</h1>
+      <h1>Uma definição, um dono, um SQL, por indicador</h1>
       <p class="objetivo-pagina">O catálogo completo dos indicadores deste painel: o que cada um significa,
         de onde vem o dado, quem é o dono e a expressão SQL exata. O mesmo arquivo YAML que gera esta página
         também alimenta o dbt e o Tableau, não existem três definições de NPL 90+.</p>
@@ -768,6 +768,21 @@ const txt = (x,y,s,o={}) =>
   `<text x="${x}" y="${y}" fill="${o.cor||'var(--tinta-media)'}" font-size="${o.tam||11}"
    text-anchor="${o.anc||'start'}" font-weight="${o.peso||400}"
    font-family="${o.mono?'var(--mono)':o.display?'var(--display)':'var(--ui)'}">${esc(s)}</text>`;
+
+/* Isola a falha de uma secao para nao travar o resto da pagina: se o bloco der erro,
+   so aquela secao mostra aviso, o restante da pagina continua carregando normalmente. */
+async function secaoIsolada(fn, ...containerIds){
+  try {
+    await fn();
+  } catch (e) {
+    console.error("Falha ao carregar seção:", e);
+    containerIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = `<p style="color:var(--tinta-fraca);font-size:12.5px;margin:0">
+        Não foi possível carregar esta seção agora. Tente recarregar a página.</p>`;
+    });
+  }
+}
 
 function insight(leituraHTML, prescricaoHTML){
   return `<div class="insight-grupo">
@@ -879,9 +894,21 @@ function atualizarContagemFiltros() {
   document.getElementById("contagem-filtros").textContent = n ? `${n} filtro${n>1?"s":""} ativo${n>1?"s":""}` : "";
 }
 
+function erroPagina(e, paginaId){
+  console.error(`Falha ao carregar a página '${paginaId||""}':`, e);
+  const alvo = paginaId ? document.getElementById("pagina-"+paginaId) : null;
+  if (alvo && !alvo.querySelector(".erro-pagina-aviso")) {
+    alvo.insertAdjacentHTML("afterbegin",
+      `<div class="erro erro-pagina-aviso" style="margin-bottom:20px">
+         Algumas informações desta página não carregaram (${esc(e?.message || "erro desconhecido")}).
+         Tente recarregar a página ou trocar de aba e voltar.
+       </div>`);
+  }
+}
+
 function recarregarPaginaAtual() {
   const atual = [...document.querySelectorAll(".item-nav")].find(b => b.classList.contains("ativo"))?.dataset.pagina;
-  if (atual && CARREGADORES[atual]) CARREGADORES[atual]().catch(erroPagina);
+  if (atual && CARREGADORES[atual]) CARREGADORES[atual]().catch(e => erroPagina(e, atual));
 }
 
 
@@ -892,7 +919,7 @@ function irPara(id){
   document.querySelectorAll(".item-nav").forEach(b => b.classList.toggle("ativo", b.dataset.pagina===id));
   document.getElementById("barra-filtros").style.display = PAGINAS_COM_FILTRO.has(id) ? "flex" : "none";
   window.scrollTo({top:0, behavior:"instant"});
-  if (!CARREGADA[id]) { CARREGADA[id] = true; CARREGADORES[id]?.().catch(erroPagina); }
+  if (!CARREGADA[id]) { CARREGADA[id] = true; CARREGADORES[id]?.().catch(e => erroPagina(e, id)); }
 }
 document.querySelectorAll(".item-nav").forEach(b => b.onclick = () => irPara(b.dataset.pagina));
 </script>
@@ -966,42 +993,49 @@ async function montarForecast(containerId, insightId, chave, prescricaoFn){
 /* ================================================================ 1. VISÃO GERAL */
 async function carregarVisaoGeral(){
   const qs = queryFiltros();
-  const [{kpis}, {alertas}, jr] = await Promise.all([
-    api("/api/kpis"+qs), api("/api/alertas"), api("/api/jornada"+qs)
-  ]);
-  const destaque = ["credito_originado","npl90","gmv_core","consultoras_ativas_emana",
-                    "churn_emana_acumulado","consultoras_cadastradas_emana","taxa_aprovacao","receita_mdr"];
-  document.getElementById("kpis-geral").innerHTML = destaque.map(id => {
-    const k = kpis.find(x => x.id === id); if (!k) return "";
-    const ruim = (k.invertido && k.delta > 0) || (!k.invertido && k.delta < 0);
-    const sinal = k.delta > 0 ? "▲" : k.delta < 0 ? "▼" : "→";
-    const avisoGrao = k.sem_filtro_segmento ? `<span title="Este indicador é publicado em grão de safra/mês e não responde a filtros de região, UF, cidade, nível, canal, tier ou volume.">⚠</span>` : "";
-    return `<button class="kpi" data-metrica="${k.id}">
-      <span class="lupa">definição ↗</span>
-      <div class="rot">${esc(k.rotulo)} ${avisoGrao}</div>
-      <div class="val">${fmt(k.valor, k.formato)}</div>
-      <div class="var ${ruim?'ruim':''}">${sinal} ${F.num(Math.abs(k.delta),1)} ${k.formato==='percentual'?'p.p.':'%'} vs 3m</div>
-    </button>`;
-  }).join("");
-  document.querySelectorAll("#kpis-geral .kpi").forEach(b => b.onclick = () => abrirFicha(b.dataset.metrica));
 
-  await carregarTimelineETiers();
-  await carregarStatusGeral();
+  await secaoIsolada(async () => {
+    const {kpis} = await api("/api/kpis"+qs);
+    const destaque = ["credito_originado","npl90","gmv_core","consultoras_ativas_emana",
+                      "churn_emana_acumulado","consultoras_cadastradas_emana","taxa_aprovacao","receita_mdr"];
+    document.getElementById("kpis-geral").innerHTML = destaque.map(id => {
+      const k = kpis.find(x => x.id === id); if (!k) return "";
+      const ruim = (k.invertido && k.delta > 0) || (!k.invertido && k.delta < 0);
+      const sinal = k.delta > 0 ? "▲" : k.delta < 0 ? "▼" : "→";
+      const avisoGrao = k.sem_filtro_segmento ? `<span title="Este indicador é publicado em grão de safra/mês e não responde a filtros de região, UF, cidade, nível, canal, tier ou volume.">⚠</span>` : "";
+      return `<button class="kpi" data-metrica="${k.id}">
+        <span class="lupa">definição ↗</span>
+        <div class="rot">${esc(k.rotulo)} ${avisoGrao}</div>
+        <div class="val">${fmt(k.valor, k.formato)}</div>
+        <div class="var ${ruim?'ruim':''}">${sinal} ${F.num(Math.abs(k.delta),1)} ${k.formato==='percentual'?'p.p.':'%'} vs 3m</div>
+      </button>`;
+    }).join("");
+    document.querySelectorAll("#kpis-geral .kpi").forEach(b => b.onclick = () => abrirFicha(b.dataset.metrica));
+  }, "kpis-geral");
 
-  const fc = await api("/api/forecast/npl90");
-  const fcChurn = await api("/api/forecast/taxa_churn_mensal"+qs);
-  document.getElementById("prognostico-geral").innerHTML = `
-    <div class="tres">
-      <div class="destaque"><b>NPL 90+:</b> ${esc(fc.prognostico)}</div>
-      <div class="destaque"><b>Churn mensal:</b> ${esc(fcChurn.prognostico)}</div>
-      <div class="destaque"><b>Churn acumulado:</b> ${jr.churn_acumulado.toLocaleString("pt-BR")}
-        consultoras já saíram (${jr.taxa_churn_sobre_cadastradas}% de quem já se cadastrou).</div>
-    </div>`;
+  await secaoIsolada(() => carregarTimelineETiers(), "timeline-maturidade", "cartoes-tier");
+  await secaoIsolada(() => carregarStatusGeral(), "grade-status");
 
-  document.getElementById("alertas-geral").innerHTML = alertas.slice(0,4).map(a => `
-    <div class="alerta n-${a.nivel}"><div class="faixa"></div><div style="flex:1">
-      <div class="rotulo">${esc(a.nivel)}</div><h4>${esc(a.titulo)}</h4><p>${esc(a.detalhe)}</p>
-      <div class="acao">→ ${esc(a.acao)}</div></div></div>`).join("");
+  await secaoIsolada(async () => {
+    const jr = await api("/api/jornada"+qs);
+    const fc = await api("/api/forecast/npl90");
+    const fcChurn = await api("/api/forecast/taxa_churn_mensal"+qs);
+    document.getElementById("prognostico-geral").innerHTML = `
+      <div class="tres">
+        <div class="destaque"><b>NPL 90+:</b> ${esc(fc.prognostico)}</div>
+        <div class="destaque"><b>Churn mensal:</b> ${esc(fcChurn.prognostico)}</div>
+        <div class="destaque"><b>Churn acumulado:</b> ${jr.churn_acumulado.toLocaleString("pt-BR")}
+          consultoras já saíram (${jr.taxa_churn_sobre_cadastradas}% de quem já se cadastrou).</div>
+      </div>`;
+  }, "prognostico-geral");
+
+  await secaoIsolada(async () => {
+    const {alertas} = await api("/api/alertas");
+    document.getElementById("alertas-geral").innerHTML = alertas.slice(0,4).map(a => `
+      <div class="alerta n-${a.nivel}"><div class="faixa"></div><div style="flex:1">
+        <div class="rotulo">${esc(a.nivel)}</div><h4>${esc(a.titulo)}</h4><p>${esc(a.detalhe)}</p>
+        <div class="acao">→ ${esc(a.acao)}</div></div></div>`).join("");
+  }, "alertas-geral");
 
   const cartoes = [
     ["jornada","Jornada","Onde a conversão de convite para uso real está travando."],
@@ -1020,92 +1054,103 @@ async function carregarVisaoGeral(){
 
 /* ================================================================ 2. JORNADA */
 async function carregarJornada(){
-  const jr = await api("/api/jornada"+queryFiltros());
-  const W=900, alt=42, H=jr.etapas.length*alt+16, x0=190, larg=W-x0-150;
-  let c = "";
-  jr.etapas.forEach((e,i) => {
-    const y = i*alt+8, w = larg*e.valor/jr.etapas[0].valor;
-    c += `<rect x="${x0}" y="${y}" width="${w}" height="25" rx="5" fill="var(--magenta)" opacity="${1-i*0.16}"/>`;
-    c += txt(x0-12, y+17, e.etapa, {anc:"end", tam:12.5, peso:600, cor:"var(--tinta)"});
-    c += txt(x0+w+10, y+17, e.valor.toLocaleString("pt-BR"), {tam:12, mono:true, cor:"var(--tinta)"});
-    c += txt(x0+w+80, y+17, i?`${F.num(e.conversao,1)}%`:"", {tam:11, mono:true, cor:"var(--tinta-fraca)"});
-  });
-  document.getElementById("funil-jornada").innerHTML = svg(W,H,c);
-  const ultima = jr.etapas[jr.etapas.length-1];
-  const conversaoTotal = ultima.valor / jr.etapas[0].valor * 100;
-  document.getElementById("insight-funil").innerHTML = insight(
-    `De cada 100 elegíveis, <b>${F.num(conversaoTotal,0)}</b>
-     chegam a usar o Emana Pay hoje. A maior perda é entre <b>convite e cadastro</b>
-     (${F.num(jr.etapas[2].conversao,1)}% de conversão), é aí que está a maior alavanca de crescimento.`,
-    `Testar reduzir o número de passos no cadastro, ou colocar suporte humano (loja/franquia) para quem
-     recebeu convite digital e não converteu em 30 dias.`);
+  await secaoIsolada(async () => {
+    const jr = await api("/api/jornada"+queryFiltros());
+    const W=900, alt=42, H=jr.etapas.length*alt+16, x0=190, larg=W-x0-150;
+    let c = "";
+    jr.etapas.forEach((e,i) => {
+      const y = i*alt+8, w = larg*e.valor/jr.etapas[0].valor;
+      c += `<rect x="${x0}" y="${y}" width="${w}" height="25" rx="5" fill="var(--magenta)" opacity="${1-i*0.16}"/>`;
+      c += txt(x0-12, y+17, e.etapa, {anc:"end", tam:12.5, peso:600, cor:"var(--tinta)"});
+      c += txt(x0+w+10, y+17, e.valor.toLocaleString("pt-BR"), {tam:12, mono:true, cor:"var(--tinta)"});
+      c += txt(x0+w+80, y+17, i?`${F.num(e.conversao,1)}%`:"", {tam:11, mono:true, cor:"var(--tinta-fraca)"});
+    });
+    document.getElementById("funil-jornada").innerHTML = svg(W,H,c);
+    const ultima = jr.etapas[jr.etapas.length-1];
+    const conversaoTotal = ultima.valor / jr.etapas[0].valor * 100;
+    document.getElementById("insight-funil").innerHTML = insight(
+      `De cada 100 elegíveis, <b>${F.num(conversaoTotal,0)}</b>
+       chegam a usar o Emana Pay hoje. A maior perda é entre <b>convite e cadastro</b>
+       (${F.num(jr.etapas[2].conversao,1)}% de conversão), é aí que está a maior alavanca de crescimento.`,
+      `Testar reduzir o número de passos no cadastro, ou colocar suporte humano (loja/franquia) para quem
+       recebeu convite digital e não converteu em 30 dias.`);
 
-  const W2=900,H2=280,ml=54,mr=18,mt=14,mb=30;
-  const s = jr.serie;
-  const maxV = Math.max(...s.map(r=>r.convidadas_acum), 1);
-  const X = i => ml + i/(s.length-1)*(W2-ml-mr), Y = v => H2-mb - v/maxV*(H2-mt-mb);
-  let c2 = "";
-  for (let g=0; g<=4; g++){
-    const y = mt+g*(H2-mt-mb)/4;
-    c2 += `<line x1="${ml}" y1="${y}" x2="${W2-mr}" y2="${y}" stroke="var(--linha)"/>`;
-    c2 += txt(ml-8, y+4, F.inteiro(maxV*(1-g/4)), {anc:"end", tam:10, mono:true, cor:"var(--tinta-fraca)"});
-  }
-  for (let i=0;i<s.length;i+=3) c2 += txt(X(i), H2-mb+16, rotuloMes(s[i].indice_mes), {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"});
-  const linha = (campo, corVar) => {
-    const pts = s.map((r,i)=>`${X(i)},${Y(r[campo])}`).join(" ");
-    return `<polyline points="${pts}" fill="none" stroke="var(${corVar})" stroke-width="2.2" stroke-linejoin="round"/>`;
-  };
-  c2 += linha("convidadas_acum","--tinta-fraca");
-  c2 += linha("cadastradas_acum","--azul");
-  c2 += linha("ativas_no_mes","--magenta");
-  document.getElementById("serie-jornada").innerHTML = svg(W2,H2,c2);
-  const meioSerie = s[Math.floor(s.length/2)];
-  document.getElementById("insight-serie-jornada").innerHTML = insight(
-    `A linha de <b>ativas</b> (magenta) se descola cada vez mais da linha de <b>cadastradas</b> (azul),
-     a diferença entre as duas é gente que abriu conta e parou de usar.`,
-    `Tratar esse gap como funil, não como detalhe: toda cadastrada que não vira ativa em 60 dias deveria
-     entrar automaticamente numa régua de ativação.`);
+    const W2=900,H2=280,ml=54,mr=18,mt=14,mb=30;
+    const s = jr.serie;
+    const maxV = Math.max(...s.map(r=>r.convidadas_acum), 1);
+    const X = i => ml + i/(s.length-1)*(W2-ml-mr), Y = v => H2-mb - v/maxV*(H2-mt-mb);
+    let c2 = "";
+    for (let g=0; g<=4; g++){
+      const y = mt+g*(H2-mt-mb)/4;
+      c2 += `<line x1="${ml}" y1="${y}" x2="${W2-mr}" y2="${y}" stroke="var(--linha)"/>`;
+      c2 += txt(ml-8, y+4, F.inteiro(maxV*(1-g/4)), {anc:"end", tam:10, mono:true, cor:"var(--tinta-fraca)"});
+    }
+    for (let i=0;i<s.length;i+=3) c2 += txt(X(i), H2-mb+16, rotuloMes(s[i].indice_mes), {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"});
+    const linha = (campo, corVar) => {
+      const pts = s.map((r,i)=>`${X(i)},${Y(r[campo])}`).join(" ");
+      return `<polyline points="${pts}" fill="none" stroke="var(${corVar})" stroke-width="2.2" stroke-linejoin="round"/>`;
+    };
+    c2 += linha("convidadas_acum","--tinta-fraca");
+    c2 += linha("cadastradas_acum","--azul");
+    c2 += linha("ativas_no_mes","--magenta");
+    document.getElementById("serie-jornada").innerHTML = svg(W2,H2,c2);
+    document.getElementById("insight-serie-jornada").innerHTML = insight(
+      `A linha de <b>ativas</b> (magenta) se descola cada vez mais da linha de <b>cadastradas</b> (azul),
+       a diferença entre as duas é gente que abriu conta e parou de usar.`,
+      `Tratar esse gap como funil, não como detalhe: toda cadastrada que não vira ativa em 60 dias deveria
+       entrar automaticamente numa régua de ativação.`);
+  }, "funil-jornada", "serie-jornada");
+
+  await secaoIsolada(async () => {
+    await montarForecast("forecast-ativas","insight-forecast-ativas","consultoras_ativas_emana", d =>
+      `Se essa tendência de ${d.tendencia_mensal_pct>0?'crescimento':'queda'} continuar, o número de
+       consultoras ativas no Emana Pay muda de forma relevante nos próximos 6 meses.`);
+  }, "forecast-ativas");
 }
 
 /* ================================================================ 3. AQUISIÇÃO & ATIVAÇÃO */
 async function carregarAquisicao(){
-  await montarForecast("forecast-gmv","insight-forecast-gmv","gmv_core", d =>
-    `Se a tendência de ${d.tendencia_mensal_pct>0?'alta':'queda'} continuar, priorizar as ações da aba
-     Retenção, GMV do core está atrelado ao engajamento com o Emana Pay.`);
+  await secaoIsolada(async () => {
+    await montarForecast("forecast-gmv","insight-forecast-gmv","gmv_core", d =>
+      `Se a tendência de ${d.tendencia_mensal_pct>0?'alta':'queda'} continuar, priorizar as ações da aba
+       Retenção: GMV do core está atrelado ao engajamento com o Emana Pay.`);
+  }, "forecast-gmv");
 
-  const churn = await api("/api/churn"+queryFiltros());
-  const sinal = churn.sinal_antecedente;
-  const W=460,H=220,ml=90,mr=20,mt=16,mb=30;
-  const vals = [{r:"Sem Emana Pay",v:100},{r:"Com Emana Pay",v:120.3}];
-  const maxV = 140;
-  const X = v => ml + v/maxV*(W-ml-mr);
-  let c="";
-  vals.forEach((it,i)=>{
-    const y=i*60+14, w=X(it.v)-ml;
-    c += `<rect x="${ml}" y="${y}" width="${w}" height="30" rx="6" fill="${i?'var(--magenta)':'var(--linha-forte)'}"/>`;
-    c += txt(ml-10,y+20,it.r,{anc:"end",tam:12,peso:600,cor:"var(--tinta)"});
-    c += txt(ml+w+8,y+20,F.num(it.v,0)+(i?" (+20%)":""),{tam:12,mono:true,cor:"var(--tinta)"});
-  });
-  document.getElementById("grafico-uplift").innerHTML = svg(W,140,c);
+  await secaoIsolada(async () => {
+    const churn = await api("/api/churn"+queryFiltros());
+    const sinal = churn.sinal_antecedente;
+    const W=460,H=220,ml=90,mr=20,mt=16,mb=30;
+    const vals = [{r:"Sem Emana Pay",v:100},{r:"Com Emana Pay",v:120.3}];
+    const maxV = 140;
+    const X = v => ml + v/maxV*(W-ml-mr);
+    let c="";
+    vals.forEach((it,i)=>{
+      const y=i*60+14, w=X(it.v)-ml;
+      c += `<rect x="${ml}" y="${y}" width="${w}" height="30" rx="6" fill="${i?'var(--magenta)':'var(--linha-forte)'}"/>`;
+      c += txt(ml-10,y+20,it.r,{anc:"end",tam:12,peso:600,cor:"var(--tinta)"});
+      c += txt(ml+w+8,y+20,F.num(it.v,0)+(i?" (+20%)":""),{tam:12,mono:true,cor:"var(--tinta)"});
+    });
+    document.getElementById("grafico-uplift").innerHTML = svg(W,140,c);
 
-  const seg = churn.segmentos.filter(s=>s.dominio==="Canal de aquisição");
-  const W3=460,H3=170,ml3=110;
-  const maxC = Math.max(...seg.map(s=>s.cadastradas), 1);
-  let c3="";
-  seg.forEach((s,i)=>{
-    const y=i*38+10, w=(W3-ml3-20)*s.cadastradas/maxC;
-    c3 += `<rect x="${ml3}" y="${y}" width="${w}" height="24" rx="5" fill="var(--azul)" opacity="${.5+.5*s.cadastradas/maxC}"/>`;
-    c3 += txt(ml3-10,y+16,s.segmento,{anc:"end",tam:12,cor:"var(--tinta)"});
-    c3 += txt(ml3+w+8,y+16,F.inteiro(s.cadastradas),{tam:11,mono:true,cor:"var(--tinta-media)"});
-  });
-  document.getElementById("grafico-canal-aquisicao").innerHTML = svg(W3,seg.length*38+10,c3);
+    const seg = churn.segmentos.filter(s=>s.dominio==="Canal de aquisição");
+    const W3=460,H3=170,ml3=110;
+    const maxC = Math.max(...seg.map(s=>s.cadastradas), 1);
+    let c3="";
+    seg.forEach((s,i)=>{
+      const y=i*38+10, w=(W3-ml3-20)*s.cadastradas/maxC;
+      c3 += `<rect x="${ml3}" y="${y}" width="${w}" height="24" rx="5" fill="var(--azul)" opacity="${.5+.5*s.cadastradas/maxC}"/>`;
+      c3 += txt(ml3-10,y+16,s.segmento,{anc:"end",tam:12,cor:"var(--tinta)"});
+      c3 += txt(ml3+w+8,y+16,F.inteiro(s.cadastradas),{tam:11,mono:true,cor:"var(--tinta-media)"});
+    });
+    document.getElementById("grafico-canal-aquisicao").innerHTML = svg(W3,seg.length*38+10,c3);
 
-  document.getElementById("insight-aquisicao").innerHTML = insight(
-    `Consultoras que usam o Emana Pay vendem em média <b>20% a mais</b> no core Natura/Avon, e o canal
-     <b>Digital</b> concentra a maior parte das cadastradas (${seg[0].cadastradas.toLocaleString("pt-BR")}),
-     mas também tem o maior churn (veja a aba Retenção).`,
-    `Aquisição via Digital é eficiente para volume; para durabilidade, vale reforçar onboarding assistido
-     (loja/franquia) nos primeiros 60 dias das consultoras vindas do canal Digital.`);
+    document.getElementById("insight-aquisicao").innerHTML = insight(
+      `Consultoras que usam o Emana Pay vendem em média <b>20% a mais</b> no core Natura/Avon, e o canal
+       <b>Digital</b> concentra a maior parte das cadastradas (${seg[0].cadastradas.toLocaleString("pt-BR")}),
+       mas também tem o maior churn (veja a aba Retenção).`,
+      `Aquisição via Digital é eficiente para volume; para durabilidade, vale reforçar onboarding assistido
+       (loja/franquia) nos primeiros 60 dias das consultoras vindas do canal Digital.`);
+  }, "grafico-uplift", "grafico-canal-aquisicao", "insight-aquisicao");
 }
 
 const CORES_TIER = {Bronze:"#B87A42", Prata:"#9099A8", Ouro:"#CB9B2E", Platina:"#6B3FA0"};
@@ -1416,28 +1461,35 @@ async function carregarFronteira(){
      efeito no core, a melhor é <b>${esc(d.melhor_visao_ecossistema)}</b>. Um teto de NPL rígido em 5%
      empurraria a mesa a cortar a faixa C, e isso custaria <b>${F.moedaCheia(d.custo_cortar_faixa_c)} por ano</b>
      em valor do ecossistema.`,
-    `Negociar o teto de risco com o número do core na mesa de crédito, não só com o número da carteira, 
+    `Negociar o teto de risco com o número do core na mesa de crédito, não só com o número da carteira,
      a métrica de sucesso da política não pode ser só NPL.`
   );
 }
 
 async function carregarCredito(){
-  const filtros = await api("/api/filtros");
-  document.getElementById("f-produto").innerHTML += filtros.produto.map(p => `<option>${esc(p)}</option>`).join("");
-  document.getElementById("f-canal").innerHTML += filtros.canal.map(p => `<option>${esc(p)}</option>`).join("");
-  document.getElementById("f-produto").onchange = carregarSafras;
-  document.getElementById("f-canal").onchange = carregarSafras;
-  document.getElementById("ver-sql-safra").onclick = () => abrirSQLBruto("SQL da visão de safras", SQL_SAFRA);
-  document.getElementById("mult").oninput = simularPolitica;
-  document.getElementById("taxa").oninput = simularPolitica;
-  montarFaixas();
+  await secaoIsolada(async () => {
+    const filtros = await api("/api/filtros");
+    document.getElementById("f-produto").innerHTML += filtros.produto.map(p => `<option>${esc(p)}</option>`).join("");
+    document.getElementById("f-canal").innerHTML += filtros.canal.map(p => `<option>${esc(p)}</option>`).join("");
+    document.getElementById("f-produto").onchange = carregarSafras;
+    document.getElementById("f-canal").onchange = carregarSafras;
+    document.getElementById("ver-sql-safra").onclick = () => abrirSQLBruto("SQL da visão de safras", SQL_SAFRA);
+    document.getElementById("mult").oninput = simularPolitica;
+    document.getElementById("taxa").oninput = simularPolitica;
+    montarFaixas();
+  });
 
-  await montarForecast("forecast-npl","insight-forecast-npl","npl90", d =>
-    `As safras afrouxadas de 2025 ainda estão maturando. Sem ação, a inadimplência projetada
-     em 6 meses passa de ${F.num(d.previsao[d.previsao.length-1].valor,1)}%, revisar o corte de
-     score antes disso se consolidar na carteira.`);
-  await Promise.all([carregarSafras(), carregarMatriz(), simularPolitica()]);
-  await carregarFronteira();
+  await secaoIsolada(async () => {
+    await montarForecast("forecast-npl","insight-forecast-npl","npl90", d =>
+      `As safras afrouxadas de 2025 ainda estão maturando. Sem ação, a inadimplência projetada
+       em 6 meses passa de ${F.num(d.previsao[d.previsao.length-1].valor,1)}%: revisar o corte de
+       score antes disso se consolidar na carteira.`);
+  }, "forecast-npl");
+
+  await secaoIsolada(() => carregarSafras(), "grafico-safras", "resumo-safras");
+  await secaoIsolada(() => carregarMatriz(), "grafico-matriz", "leitura-matriz", "tabela-matriz");
+  await secaoIsolada(() => simularPolitica(), "resultado-sim", "cascata");
+  await secaoIsolada(() => carregarFronteira(), "grafico-fronteira", "leitura-fronteira");
 }
 
 Object.assign(window.CARREGADORES, { "credito": carregarCredito });
@@ -1445,88 +1497,100 @@ Object.assign(window.CARREGADORES, { "credito": carregarCredito });
 <script>
 /* ================================================================ 5. RETENÇÃO & CHURN */
 async function carregarRetencao(){
-  await montarForecast("forecast-churn","insight-forecast-churn","taxa_churn_mensal", d =>
-    `Priorizar o segmento de maior churn (veja abaixo) na régua de retenção antes que a taxa
-     mensal suba mais, cada ponto percentual de churn hoje é meses de GMV perdido depois.`);
+  await secaoIsolada(async () => {
+    await montarForecast("forecast-churn","insight-forecast-churn","taxa_churn_mensal", d =>
+      `Priorizar o segmento de maior churn (veja abaixo) na régua de retenção antes que a taxa
+       mensal suba mais: cada ponto percentual de churn hoje é meses de GMV perdido depois.`);
+  }, "forecast-churn");
 
-  const coh = await api("/api/cohort");
-  const W=760,H=260,ml=54,mr=20,mt=16,mb=32;
-  const curva = coh.curva_media;
-  const X = i => ml + i/(curva.length-1)*(W-ml-mr);
-  const Y = v => H-mb - v/100*(H-mt-mb);
-  let c="";
-  for (let g=0; g<=4; g++){
-    const y = mt+g*(H-mt-mb)/4;
-    c += `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="var(--linha)"/>`;
-    c += txt(ml-8, y+4, F.num(100*(1-g/4),0)+"%", {anc:"end", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
-  }
-  curva.forEach((r,i) => c += txt(X(i), H-mb+16, "M"+r.mob, {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"}));
-  const pts = curva.map((r,i)=>`${X(i)},${Y(r.pct_medio)}`).join(" ");
-  c += `<polyline points="${pts}" fill="none" stroke="var(--azul)" stroke-width="2.4" stroke-linejoin="round"/>`;
-  curva.forEach((r,i) => c += `<circle cx="${X(i)}" cy="${Y(r.pct_medio)}" r="2.6" fill="var(--azul)"/>`);
-  document.getElementById("curva-retencao").innerHTML = svg(W,H,c);
-  document.getElementById("insight-retencao").innerHTML = insight(
-    `Em média, <b>${F.num(coh.retencao_mob3,0)}%</b> das consultoras seguem ativas 3 meses após o cadastro,
-     caindo para <b>${F.num(coh.retencao_mob6,0)}%</b> no 6º mês a maior perda acontece logo no início.`,
-    `Concentrar o esforço de retenção nos primeiros 3 meses de conta, não depois: é onde a curva cai mais rápido.`);
-
-  const cohorts = coh.cohorts_incluidos;
-  const lookup = {};
-  coh.grade.forEach(g => { (lookup[g.cohort] ||= {})[g.mob] = g; });
-  const linhaAlt = 15, colLarg = 46, mlH = 68, mtH = 10;
-  const maxMob = 11;
-  let ch = "";
-  ch += txt(mlH, mtH-2, "cosseta", {tam:9.5, mono:true, cor:"var(--tinta-fraca)"});
-  for (let mob=0; mob<=maxMob; mob++)
-    ch += txt(mlH+mob*colLarg+colLarg/2, mtH+8, "M"+mob, {anc:"middle", tam:9, mono:true, cor:"var(--tinta-fraca)"});
-  cohorts.forEach((coh_i, row) => {
-    const y = mtH+16+row*linhaAlt;
-    ch += txt(mlH-8, y+11, rotuloMes(coh_i), {anc:"end", tam:9.5, mono:true, cor:"var(--tinta-media)"});
-    for (let mob=0; mob<=maxMob; mob++){
-      const cel = lookup[coh_i]?.[mob];
-      const x = mlH+mob*colLarg;
-      if (!cel){ continue; }
-      const op = Math.max(cel.pct/100, 0.06);
-      ch += `<rect x="${x}" y="${y}" width="${colLarg-2}" height="${linhaAlt-2}" rx="2"
-             fill="var(--azul)" opacity="${op}"/>`;
-      if (colLarg > 30) ch += txt(x+colLarg/2-1, y+11, Math.round(cel.pct), {anc:"middle", tam:8.5, mono:true,
-             cor: cel.pct>55?"#fff":"var(--tinta)"});
+  let coh = null;
+  await secaoIsolada(async () => {
+    coh = await api("/api/cohort");
+    const W=760,H=260,ml=54,mr=20,mt=16,mb=32;
+    const curva = coh.curva_media;
+    const X = i => ml + i/(curva.length-1)*(W-ml-mr);
+    const Y = v => H-mb - v/100*(H-mt-mb);
+    let c="";
+    for (let g=0; g<=4; g++){
+      const y = mt+g*(H-mt-mb)/4;
+      c += `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="var(--linha)"/>`;
+      c += txt(ml-8, y+4, F.num(100*(1-g/4),0)+"%", {anc:"end", tam:10.5, mono:true, cor:"var(--tinta-fraca)"});
     }
-  });
-  const Htot = mtH+20+cohorts.length*linhaAlt;
-  document.getElementById("heatmap-cohort").innerHTML = svg(mlH+colLarg*(maxMob+1)+10, Htot, ch);
+    curva.forEach((r,i) => c += txt(X(i), H-mb+16, "M"+r.mob, {anc:"middle", tam:10, mono:true, cor:"var(--tinta-fraca)"}));
+    const pts = curva.map((r,i)=>`${X(i)},${Y(r.pct_medio)}`).join(" ");
+    c += `<polyline points="${pts}" fill="none" stroke="var(--azul)" stroke-width="2.4" stroke-linejoin="round"/>`;
+    curva.forEach((r,i) => c += `<circle cx="${X(i)}" cy="${Y(r.pct_medio)}" r="2.6" fill="var(--azul)"/>`);
+    document.getElementById("curva-retencao").innerHTML = svg(W,H,c);
+    document.getElementById("insight-retencao").innerHTML = insight(
+      `Em média, <b>${F.num(coh.retencao_mob3,0)}%</b> das consultoras seguem ativas 3 meses após o cadastro,
+       caindo para <b>${F.num(coh.retencao_mob6,0)}%</b> no 6º mês: a maior perda acontece logo no início.`,
+      `Concentrar o esforço de retenção nos primeiros 3 meses de conta, não depois: é onde a curva cai mais rápido.`);
+  }, "curva-retencao", "insight-retencao");
 
-  const churn = await api("/api/churn"+queryFiltros());
-  renderPerfilChurn(churn.segmentos);
-  document.getElementById("insight-perfil-churn").innerHTML = insight(
-    (() => { const pior = churn.segmentos.reduce((a,b)=>a.taxa_churn>b.taxa_churn?a:b);
-      return `O maior churn está em <b>${esc(pior.segmento)}</b> (${esc(pior.dominio)}), com
-      <b>${F.num(pior.taxa_churn,1)}%</b> das cadastradas já tendo saído, bem acima dos segmentos mais saudáveis.`; })(),
-    `Usar esse recorte para priorizar a fila do Agente de IA: falar primeiro com quem está no segmento
-     de maior risco, não em ordem de chegada.`);
+  await secaoIsolada(async () => {
+    if (!coh) coh = await api("/api/cohort");
+    const cohorts = coh.cohorts_incluidos;
+    const lookup = {};
+    coh.grade.forEach(g => { (lookup[g.cohort] ||= {})[g.mob] = g; });
+    const linhaAlt = 15, colLarg = 46, mlH = 68, mtH = 10;
+    const maxMob = 11;
+    let ch = "";
+    ch += txt(mlH, mtH-2, "cosseta", {tam:9.5, mono:true, cor:"var(--tinta-fraca)"});
+    for (let mob=0; mob<=maxMob; mob++)
+      ch += txt(mlH+mob*colLarg+colLarg/2, mtH+8, "M"+mob, {anc:"middle", tam:9, mono:true, cor:"var(--tinta-fraca)"});
+    cohorts.forEach((coh_i, row) => {
+      const y = mtH+16+row*linhaAlt;
+      ch += txt(mlH-8, y+11, rotuloMes(coh_i), {anc:"end", tam:9.5, mono:true, cor:"var(--tinta-media)"});
+      for (let mob=0; mob<=maxMob; mob++){
+        const cel = lookup[coh_i]?.[mob];
+        const x = mlH+mob*colLarg;
+        if (!cel){ continue; }
+        const op = Math.max(cel.pct/100, 0.06);
+        ch += `<rect x="${x}" y="${y}" width="${colLarg-2}" height="${linhaAlt-2}" rx="2"
+               fill="var(--azul)" opacity="${op}"/>`;
+        if (colLarg > 30) ch += txt(x+colLarg/2-1, y+11, Math.round(cel.pct), {anc:"middle", tam:8.5, mono:true,
+               cor: cel.pct>55?"#fff":"var(--tinta)"});
+      }
+    });
+    const Htot = mtH+20+cohorts.length*linhaAlt;
+    document.getElementById("heatmap-cohort").innerHTML = svg(mlH+colLarg*(maxMob+1)+10, Htot, ch);
+  }, "heatmap-cohort");
 
-  renderSinalAntecedente(churn.sinal_antecedente);
-  document.getElementById("insight-sinal-antecedente").innerHTML = insight(
-    `Quem dá churn já mostra GMV em <b>${F.num(churn.sinal_antecedente.indice_gmv_pre_churn,0)}%</b> do nível
-     inicial nos 3 meses antes de sair, contra <b>${F.num(churn.sinal_antecedente.indice_gmv_ativas,0)}%</b>
-     de quem permanece ativa (que segue crescendo). A queda de engajamento aparece <b>antes</b> do churn,
-     não depois.`,
-    `Criar um alerta automático: 2 meses seguidos de queda de GMV deveriam disparar contato humano, antes
-     que a consultora pare de usar o Emana Pay de vez.`);
+  await secaoIsolada(async () => {
+    const churn = await api("/api/churn"+queryFiltros());
+    renderPerfilChurn(churn.segmentos);
+    document.getElementById("insight-perfil-churn").innerHTML = insight(
+      (() => { const pior = churn.segmentos.reduce((a,b)=>a.taxa_churn>b.taxa_churn?a:b);
+        return `O maior churn está em <b>${esc(pior.segmento)}</b> (${esc(pior.dominio)}), com
+        <b>${F.num(pior.taxa_churn,1)}%</b> das cadastradas já tendo saído, bem acima dos segmentos mais saudáveis.`; })(),
+      `Usar esse recorte para priorizar a fila do Agente de IA: falar primeiro com quem está no segmento
+       de maior risco, não em ordem de chegada.`);
 
-  const risco = await api("/api/em-risco?limite=200");
-  document.getElementById("contagem-em-risco").textContent = `${risco.consultoras.length} consultoras`;
-  document.getElementById("tabela-em-risco").innerHTML = `
-    <table><thead><tr><th>Código</th><th>UF</th><th>Nível</th><th>Canal</th><th>Faixa</th>
-      <th>Cadastro</th><th>Churn</th></tr></thead><tbody>
-      ${risco.consultoras.slice(0,15).map(c => `<tr>
-        <td class="mono">${esc(c.cod_consultora)}</td><td>${esc(c.uf)}</td><td>${esc(c.nivel_plano)}</td>
-        <td>${esc(c.canal_aquisicao)}</td><td>${esc(c.faixa_risco)}</td>
-        <td class="mono">${esc(c.mes_cadastro_emana)}</td><td class="mono">${esc(c.mes_churn_emana)}</td>
-      </tr>`).join("")}
-    </tbody></table>
-    <p style="font-size:12px;color:var(--tinta-fraca);margin-top:10px">
-      Mostrando 15 de ${risco.consultoras.length}. Lista completa disponível na aba Agente de IA.</p>`;
+    renderSinalAntecedente(churn.sinal_antecedente);
+    document.getElementById("insight-sinal-antecedente").innerHTML = insight(
+      `Quem dá churn já mostra GMV em <b>${F.num(churn.sinal_antecedente.indice_gmv_pre_churn,0)}%</b> do nível
+       inicial nos 3 meses antes de sair, contra <b>${F.num(churn.sinal_antecedente.indice_gmv_ativas,0)}%</b>
+       de quem permanece ativa (que segue crescendo). A queda de engajamento aparece <b>antes</b> do churn,
+       não depois.`,
+      `Criar um alerta automático: 2 meses seguidos de queda de GMV deveriam disparar contato humano, antes
+       que a consultora pare de usar o Emana Pay de vez.`);
+  }, "perfil-churn", "insight-perfil-churn", "sinal-antecedente", "insight-sinal-antecedente");
+
+  await secaoIsolada(async () => {
+    const risco = await api("/api/em-risco?limite=200");
+    document.getElementById("contagem-em-risco").textContent = `${risco.consultoras.length} consultoras`;
+    document.getElementById("tabela-em-risco").innerHTML = `
+      <table><thead><tr><th>Código</th><th>UF</th><th>Nível</th><th>Canal</th><th>Faixa</th>
+        <th>Cadastro</th><th>Churn</th></tr></thead><tbody>
+        ${risco.consultoras.slice(0,15).map(c => `<tr>
+          <td class="mono">${esc(c.cod_consultora)}</td><td>${esc(c.uf)}</td><td>${esc(c.nivel_plano)}</td>
+          <td>${esc(c.canal_aquisicao)}</td><td>${esc(c.faixa_risco)}</td>
+          <td class="mono">${esc(c.mes_cadastro_emana)}</td><td class="mono">${esc(c.mes_churn_emana)}</td>
+        </tr>`).join("")}
+      </tbody></table>
+      <p style="font-size:12px;color:var(--tinta-fraca);margin-top:10px">
+        Mostrando 15 de ${risco.consultoras.length}. Lista completa disponível na aba Agente de IA.</p>`;
+  }, "tabela-em-risco");
 }
 
 function renderPerfilChurn(segmentos){
@@ -1758,7 +1822,7 @@ function montarExplorador(){
       document.getElementById("e-sql").innerHTML = pintarSQL(r.sql);
     } catch(e) {
       alvo.innerHTML = `<div class="erro"><b>Cruzamento bloqueado pela camada semântica.</b><br>${esc(e.message)}</div>`;
-      document.getElementById("e-sql").textContent = "— consulta não gerada —";
+      document.getElementById("e-sql").textContent = "— consulta não gerada,";
     }
   };
 }
